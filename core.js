@@ -82,7 +82,7 @@ const Core = (() => {
     const snaps = d.snaps.slice(0, 40).map(s => ({
       k: num(s.k, 0, 40) | 0, t: num(s.t, 0, 2) | 0, ...photo(s.pos, models.length, before),
       vp: two(s.vp, v => num(v, 0, 999)), pri: two(s.pri, v => num(v, 0, 999)), sec: two(s.sec, v => num(v, 0, 999)), cp: two(s.cp, v => num(v, 0, 99)),
-      sh: list(s.sh).slice(0, 200).map(v => num(v, 0, 199) | 0),
+      sh: list(s.sh).slice(0, 200).map(v => num(v, -200, 199) | 0),
       dice: [0, 1, 2, 3].map(i => num(list(s.dice)[i], 0, 1e6)),
       ms: list(s.ms).slice(0, 60).map(m => ({ p: m.p === 2 ? 2 : 1, n: str(m.n), e: ['fixed', 'drawn', 'scored', 'discarded', 'redrawn', 'failed'].includes(m.e) ? m.e : 'drawn', v: num(m.v, 0, 99) }))
     })).sort((a, b) => a.k - b.k);
@@ -95,7 +95,7 @@ const Core = (() => {
       names: two(d.names, v => str(v, 30) || '?'), armies: two(d.armies, v => str(v, 40)), layout: str(d.layout), units, models, snaps,
       ter: rects(d.ter), fp: rects(d.fp),
       obj: list(d.obj).slice(0, 12).map(o => [num(list(o)[0], 0, 2000) / 10, num(list(o)[1], 0, 2000) / 10]),
-      notes, vars: list(d.vars).slice(0, 40).filter(v => snaps[v.s]).map((v, i) => ({ id: i + 1, name: str(v.name, 40), s: v.s | 0, ...photo(v.pos, models.length), sh: list(v.sh).slice(0, 200).map(k => num(k, 0, 199) | 0), draw: drawings(v.draw) }))
+      notes, vars: list(d.vars).slice(0, 40).filter(v => snaps[v.s]).map((v, i) => ({ id: i + 1, name: str(v.name, 40), s: v.s | 0, ...photo(v.pos, models.length), sh: list(v.sh).slice(0, 200).map(k => num(k, -200, 199) | 0), draw: drawings(v.draw) }))
     };
     shapes(m);
     m.lab = label(m);
@@ -171,8 +171,10 @@ const Core = (() => {
     for (const a of ends(x, p)) for (const b of B) if (sees(m, a, b, skip)) return [a, b];
     return null;
   }
-  // Hidden: infantry, beasts and swarms within a terrain area whose unit has not shot (shot = units that did).
-  const hidden = (m, i, on, shot) => m.units[m.models[i].u].hd && !shot.includes(m.models[i].u) && on.size > 0;
+  // Hidden: infantry, beasts and swarms within a terrain area, unless the players say otherwise.
+  // set holds their choices: u = unit u is not hidden, -1 - u = it is, wherever it stands.
+  const choice = (u, set) => set.includes(-1 - u) ? 1 : set.includes(u) ? -1 : 0;
+  const hidden = (m, i, on, set) => { const u = m.models[i].u, c = choice(u, set); return c ? c > 0 : m.units[u].hd && on.size > 0; };
   // How close an enemy must be to see model i at all.
   const limit = (m, i, on, shot) => { const u = m.units[m.models[i].u]; return Math.min(u.lo || 999, hidden(m, i, on, shot) ? u.dr : 999); };
   const idx = (m, pos, f) => m.models.reduce((o, x, i) => (pos[i] && f(x, i) && o.push(i), o), []);
@@ -201,13 +203,32 @@ const Core = (() => {
   const chance = n => { let k = 0; for (let a = 1; a < 7; a++) for (let b = 1; b < 7; b++) if (a + b >= n) k++; return k / 36; };
 
   const cells = m => { const o = []; for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) o.push([x + .5, y + .5]); return o; };
-  // 1-inch cells where at least one model of side p would see a round base of unit u, within range.
-  function danger(m, pos, p, range, u = {}, shot = false) {
-    const y = { r: Math.min(1, (u.mm || 32) / MM / 2), h: 0 }, e = idx(m, pos, x => x.p === p).map(i => [m.models[i], pos[i], within(m, m.models[i], pos[i])]);
-    return cells(m).filter(c => {
-      const on = within(m, y, c), lim = Math.min(range, u.lo || 999, u.hd && !shot && on.size ? u.dr : 999);
-      return e.some(([x, q, a]) => reach(x, q, c) - y.r <= lim && sight(m, x, q, y, c, new Set([...a, ...on])));
+  // What side p sees, as a map of 4 cells per inch: 1 seen, 2 the inside of a terrain area it only looks into, 0 unseen.
+  // Rays leave the rim and centre of every base and end at the first terrain area (or measured wall) in the way.
+  // u: the unit asking, c: its choice as above. Where it would be hidden, only its detection range counts.
+  function danger(m, pos, p, range, u = { hd: true, dr: 15 }, c = 0) {
+    const R = m.res, W = m.w * R, H = m.h * R, Q = 4, k = R / Q, w = m.w * Q, out = new Uint8Array(w * m.h * Q), useArea = m.view.mode !== 'real' || !m.hm, useWall = m.view.mode !== 'area' && !!m.hm;
+    let lab = m.lab;
+    if (useArea && !lab) { lab = new Uint8Array(W * H); plain(m).forEach((t, n) => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const q = local([(x + .5) / R, (y + .5) / R], t); if (Math.abs(q[0]) <= t[2] / 2 && Math.abs(q[1]) <= t[3] / 2) lab[y * W + x] = n + 1; } }); }
+    const lim = Math.min(range, u.lo || 999), near = c > 0 || (u.hd && !c) ? Math.min(lim, u.dr) : lim, N = 1440, step = .5;
+    idx(m, pos, x => x.p === p).forEach(i => {
+      const x = m.models[i], q = pos[i], on = within(m, x, q), starts = dots(x, q).filter((_, n) => x.h < .05 || n % 2 === 0).flatMap(d => [[d[0], d[1], 0]].concat([0, 1, 2, 3, 4, 5, 6, 7].map(n => [d[0] + Math.cos(n * Math.PI / 4) * x.r * .97, d[1] + Math.sin(n * Math.PI / 4) * x.r * .97, x.r])));
+      for (const [sx, sy, off] of starts) for (let a = 0; a < N; a++) {
+        const dx = Math.cos(a * 2 * Math.PI / N), e = Math.sin(a * 2 * Math.PI / N), far = (lim + x.r - off) * R / step, close = (near + x.r - off) * R / step;
+        let X = sx * R, Y = sy * R, inside = 0, free = true;
+        for (let n = 0; n <= far; n++, X += dx * step, Y += e * step) {
+          if (X < 0 || Y < 0 || X >= W || Y >= H) break;
+          const at = (Y | 0) * W + (X | 0), l = useArea ? lab[at] : 0, foreign = l && !on.has(l) ? l : 0;
+          if (inside ? foreign !== inside : false) break;
+          if (useWall) { const high = m.hm[at] >= m.view.h; if (!high) free = false; else if (!free) break; }
+          inside = foreign;
+          if ((l || c > 0) && n > close) continue;
+          const z = (Y / k | 0) * w + (X / k | 0);
+          if (!inside) out[z] = 1; else if (!out[z]) out[z] = 2;
+        }
+      }
     });
+    return out;
   }
   // Cells where a 32 mm base fits more than d inches away from every model of side p.
   const free = (m, pos, p, d) => { const e = idx(m, pos, x => x.p === p), r = 16 / MM; return cells(m).filter(c => c[0] >= r && c[1] >= r && c[0] <= m.w - r && c[1] <= m.h - r && e.every(i => reach(m.models[i], pos[i], c) - r > d)); };
@@ -245,6 +266,6 @@ const Core = (() => {
 
   // A real test match, with neutral names.
   const sample = () => `{"armies":["",""],"dep":{"c":[],"l":[[420,0,420,440,1],[180,0,180,440,2]],"n":"Hammer and Anvil"},"fin":{"p":1,"r":3,"w":"concede"},"h":44,"hm":"","layout":"","names":["Jogador Red","Jogador Blue"],"obj":[[132,222],[228,78],[300,220],[372,362],[468,218]],"snaps":[{"cp":[2,2],"dice":[0,0,0,0],"k":0,"ms":[],"pos":"504,242 504,228 504,215 504,203 504,189 446,126 451,314 94,192 95,205 95,218 95,232 94,245 156,131 158,375 T2 T2 T2 D T7 T7 T7 T7 T7 S S S S S","pri":[0,0],"sec":[0,0],"t":0,"vp":[10,10]},{"cp":[2,2],"dice":[88,21,0,0],"k":1,"ms":[{"e":"drawn","n":"Eliminar líder","p":1,"v":0},{"e":"drawn","n":"Flanquear","p":1,"v":0}],"pos":"424,247 425,233 424,220 424,208 425,193 372,166 372,374 94,192 95,205 95,218 95,232 94,245 156,131 158,375 T2 T2 T2 D T7 T7 T7 T7 T7 S S S S S","pri":[0,0],"sec":[0,0],"t":1,"vp":[10,10]},{"cp":[3,3],"dice":[76,19,38,12],"k":2,"ms":[{"e":"drawn","n":"Sinalizar","p":2,"v":0},{"e":"drawn","n":"Defender posição","p":2,"v":0},{"e":"discarded","n":"Sinalizar","p":2,"v":0},{"e":"drawn","n":"Golpe pesado","p":2,"v":0},{"e":"redrawn","n":"Defender posição","p":2,"v":0},{"e":"drawn","n":"Limpar área","p":2,"v":0}],"pos":"424,247 425,233 424,220 424,208 425,193 372,166 0 146,159 178,153 189,137 163,161 137,176 223,186 359,385 412,373 414,354 413,337 D T7 T7 T7 T7 T7 S S S S S","pri":[0,10],"sec":[0,0],"t":2,"vp":[10,20]},{"cp":[5,4],"dice":[146,39,34,8],"k":3,"ms":[{"e":"drawn","n":"Derrubar blindado","p":1,"v":0},{"e":"drawn","n":"Limpar área","p":1,"v":0},{"e":"discarded","n":"Derrubar blindado","p":1,"v":0},{"e":"discarded","n":"Flanquear","p":1,"v":0}],"pos":"424,247 425,233 424,220 424,208 425,193 260,205 0 0 0 0 0 0 223,186 359,385 413,388 406,365 396,333 276,23 T7 T7 T7 T7 T7 S S S S S","pri":[9,10],"sec":[10,0],"t":1,"vp":[29,20]},{"cp":[6,5],"dice":[16,5,54,17],"k":4,"ms":[{"e":"drawn","n":"Sem prisioneiros","p":2,"v":0},{"e":"drawn","n":"Terra de ninguém","p":2,"v":0}],"pos":"424,247 425,233 424,220 424,208 425,193 0 0 0 0 0 0 0 214,246 381,366 0 0 0 276,23 T7 T7 T7 T7 T7 124,35 111,37 135,40 136,52 113,55","pri":[9,17],"sec":[10,9],"t":2,"vp":[29,36]},{"cp":[6,7],"dice":[0,0,0,0],"k":5,"ms":[],"pos":"381,196 380,183 380,170 380,157 382,143 0 0 0 0 0 0 0 214,246 381,366 0 0 0 283,166 T7 T7 T7 T7 T7 124,35 111,37 135,40 136,52 113,55","pri":[9,17],"sec":[10,9],"t":1,"vp":[29,36]},{"cp":[6,7],"dice":[0,0,0,0],"k":6,"ms":[],"pos":"381,196 380,183 380,170 380,157 382,143 0 0 0 0 0 0 0 214,246 381,366 0 0 0 283,166 T7 T7 T7 T7 T7 124,35 111,37 135,40 136,52 113,55","pri":[9,17],"sec":[10,9],"t":2,"vp":[29,36]}],"ter":[[477,350,98,25,270],[524,110,19,79,270],[76,330,19,79,90],[123,90,98,25,90],[154,245,29,63,0],[226,39,33,63,270],[232,102,62,48,270],[268,245,48,44,90],[260,360,42,27,90],[332,195,48,44,270],[340,80,42,27,270],[374,401,33,63,90],[368,338,62,48,90],[446,195,29,63,180]],"units":[{"c":5,"ml":28.5,"mm":28.5,"mv":6,"n":"Batedores","oc":1,"p":1,"rv":"","z":false},{"c":1,"ml":90,"mm":90,"mv":10,"n":"Caminhante","oc":4,"p":1,"rv":"","z":false},{"c":1,"ml":100,"mm":100,"mv":12,"n":"Transporte A","oc":2,"p":1,"rv":"","z":false},{"c":5,"ml":28.5,"mm":28.5,"mv":6,"n":"Batedores","oc":1,"p":2,"rv":"","z":false},{"c":1,"ml":100,"mm":100,"mv":12,"n":"Transporte B","oc":2,"p":2,"rv":"","z":false},{"c":1,"ml":90,"mm":90,"mv":8,"n":"Couraçado","oc":4,"p":2,"rv":"","z":false},{"c":3,"ml":40,"mm":40,"mv":5,"n":"Pesados","oc":1,"p":1,"rv":"transport","z":false},{"c":1,"ml":90,"mm":90,"mv":16,"n":"Aeronave","oc":3,"p":1,"rv":"deep","z":false},{"c":5,"ml":32,"mm":32,"mv":6,"n":"Atiradores","oc":1,"p":2,"rv":"transport","z":false},{"c":5,"ml":28.5,"mm":28.5,"mv":8,"n":"Infiltradores","oc":1,"p":2,"rv":"strat","z":false}],"v":1,"w":60,"hx":".7832a56.1388E3.25D4.451E2D23.4B18.433D2.27a17.431a.D.27a2.1457a.431D.1010a.480a.480a.444a11.382a20.65a2.185a32.180B2C7.7a.463a5.271C21.263a.195a4.10a6.257a7.99a3.98B10.207a.48a7.46a.53a2.2a2.3a3.467a.2a2.8a.312a.152a.108a10.354a7.15a10.303a.44D.D2.679a.232a.97A2.146a.277a.2a.49A.427a2.49A.628a.235a.161D2.316A.158D3.2D3.108a.362D.8D.790A2.157D.10D.75A.232A.97a.860A.248A.330a.628a.229A.92B.59D5.4a.10a.469a.8a.77A.392D.8D.408A.60D.10D.77A.375a.10D2.308D7.165D2.302D4.186D.285D4.11D5.255C2.324a.358a4.12a4.161a.12a.79B.371a.12a2.421a.55a.483a2.8a2.409a.59D.8D.80B.371a.427D2.50A.16D.10D.398D.2D.57a5.99C20.290D5.4D.6A.462D.168B12a10.288D.10a.49A.112a8.29a.162a.104D.9a2.6A.59a.10a.79a.40a2.a4.156a2.103D2.63A.106a5.34a.7a2.153a.3D4.12D4.78D4.19A.61a.8a.118a2.10a.340a2.4a2.80A7.15A10a7.13a28.124A.3a4.11a5.166a4.103A.10B3.12B3.12B2.12B3.133a4.112A.158A.24D3.12D3.12D2.12D3.137a2C4a.265A6.4A3.473A2.A.478A.11D4.3D12.3D12.2D12.3D12.342a6.246A.225a2.6a2.67A4.3a12.3a12.2a12.3aA11.115A.21a.147A24.8a23.10a7.60D4.3D12.3D12.2D12.3D3.125A.97D.202A4.3a12.3a12.2a12.3aA2.222D.586B3.10B3.10B2.68D5.3D12.3D12.2D12.3D5.145a.73D.108C.23B.2B.547A5C3a12C3a12C2a12C3aA4.428B3.12B3.12B2.12B3.242E.85C5.C31.68a3.12a3.12a2.12a3.433A30.11A7.149A.72D.104a4B.Ba10B3a9B4a4.98A2.7A2.471A7.230D.476D3.407A.68D.22E.E2.87a3.362D.27E.442B9.19E5.104a3.9a4.327a9.4a20.4a.75A7.14A27.352a2.a.83A2.10A2.355a4.22a.86A.8A.471A2.3A3.334A56.84A3.757B2C4.950A20.7916a56.1387E3.15D2.193a56.210E.3E2D13.465D2.253B5.235a2.231B7.5B.215a.D2.248C12.B.62a92.312a.159E4.317a9.127D3.19E.4E.395B12.38B5CD.3D4E15.334a.65BC12.38a7.7D14.89D.34a.445D.34a.277a11.66D.5a.84D.389D.124a.355D2.331B.1175D.809a.148D.56a.421D.332a.56a.89a.390a.89a.390a.960a.143A2.204a4.127a.141A.338a.139A.158a.181a.105a.374a.103a.393D3.275a.184a.487a8.3a.274a.201a.68a18.394C2.64D.D.51a.343a7.74D.210a.268a.480a.a.52a.751a.362A.115a.419B.147B2.4a.114A.155A.113a.155C.690A.208a.59B.803A.6B2.80a2.6a.803C.59A.208a.690D.60A.94A.113a.155a.119C2.147a.419A.115a.362A.751A.52D.D.480D.268A.210a.74D7.343A.51a.a.64D2.394D18.68D.201A.274D.3D8.487D.184A.275aE2.393D.103D.374D.105D.181A.158a.139D.338a.141D.127B2C2.204a2.143D.960D.390D.89D.390D.89D.56C.332a.421A.56a.148B.329E.1655a.331E2.355A.124E.389a.84E.5E.66C11.277A.34a.445A.34a.89E14.7DCB5.38B12a.65B.334a19.3a7.38a12.395a.4a.19a3.127C9.317a4.159C.312A92.62a.B12.248E2.E.215a.5a7.231D2.235a5.253E2.465a15.3a.210A56.193a2.15a3.1387A56.7916a6C7B3a4.950a6.757a3.84a56.334a3.3a2.471a.8a.86E.22D4.355a2.10a2.83E.E2.352a27.14a7.75E.4E4D16.4B9.327B4.9B3.104D4.20a9.442a.27a.362BCB.87a2.D.22a.68a.407a3.476a.230a7.471a2.7a2.98C31.C5.104a.72a.149a7.11a30.190D.242B3.12B2.12B3.12B3.68a4B4a9B3a10B.Ba4.328C3.12C2.12C3.12C3.428D57.547a.2a.23B.108a.73A.145A4a.3a12.2a12.3a12.3A5.68a2.10a3.10a3.586a.222D3.3D12.2D12.3D12.3D4.202a.97a.125A2a.3a12.2a12.3a12.3A4.60A7.10A23.8a24.147A.21a.115D12.3D12.2D12.3D12.3D4.67A2.6A2.225a.246A6.342A11a.3a12.2a12.3a12.3A4.11a.478a.a2.473a3.4a6.265D7.137B3.12B2.12B3.12B3.24a.158a.112D4.133a3.12a2.12a3.12a3.10a.103D4.166D5.11D4.3a.124A28.13A7a10.15a7.80D2.4D2.340A.10A2.118D.8D.61a.19a4.78a4.12a4.3A.153A2.7A.34B5.106a.63a2.103A2.156A4.A2.40B.79D.10D.59a.6D2.9a.104A.162A.29B8.112a.49D.10a.288C22.168a.462a.6a.4a5.290a20.99D5.57a.2a.398a.10a.16a.50aB.427A.371a.80a.8a.59A.409D2.8D2.483D.55A.421D2.12A.371a.79D.12D.161D4.12D4.358A.324a2.255a5.11a4.285a.186a4.302a2.165a2C4a.308a2.10A.375a.77a.10a.60a.408a.8a.392a.77D.8D.469D.10D.4a5.59a.92a.229A.628A.330a.248a.860A.97a.232a.75a.10a.157a2.790a.8a.362C.108a3.2a3.158a.316a2.161A.235A.628a.49D2.427a.49D.2D.277A.146a2.97A.232A.679a2.a.44A.303A10.15A7.354B10.108A.152A.312A.8A2.2A.467A3.3A2.2A2.53A.46D7.48A.207C10.98A3.99D7.257C6.10C4.195D.263a21.271C3B2.463A.7a9.180A32.185D2.65A20.382D11.444A.480A.480A.1010E.431B.1457D2.27E.E.431B17.27E2.433a18.4a25.451a4.25a3.1388A56.7352","fp":[[520,109,60,27,180,0],[80,331,60,27,0,0],[132,222,115,75,90,1],[124,90,100,37,270,0],[132,367,66,43,270,0],[220,319,60,27,180,0],[228,78,115,75,270,2],[300,220,122,100,0,3],[262,363,66,43,270,0],[338,77,66,43,90,0],[372,362,115,75,90,4],[380,121,60,27,0,0],[468,218,115,75,270,5],[468,73,66,43,90,0],[476,350,100,37,90,0]]}`;
-  return { within, sight, hidden, read, write, shapes, outline, widest, onObjective, gap, dots, byEdge, loose, control, sees, dist, targets, need, chance, danger, free, open, stats, sample, idx };
+  return { within, sight, hidden, choice, read, write, shapes, outline, widest, onObjective, gap, dots, byEdge, loose, control, sees, dist, targets, need, chance, danger, free, open, stats, sample, idx };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
