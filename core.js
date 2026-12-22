@@ -135,8 +135,11 @@ const Core = (() => {
   function stats(m) {
     const rounds = m.snaps.filter(s => s.k > 0 && s.k % 2 === 0).map(s => ({ r: s.k / 2, s: m.snaps.indexOf(s), vp: s.vp, cp: s.cp, d: s.vp[0] - s.vp[1] }));
     let lead = 0, turn = null, prev = 0, swing = null;
+    m.snaps.forEach((q, i) => {   // every turn: the lead can change hands twice in one round
+      const d = q.vp[0] - q.vp[1], g = q.k ? Math.sign(d) : 0;
+      if (g) { if (lead && g !== lead) turn = { r: Math.ceil(q.k / 2), s: i, d }; lead = g; }
+    });
     for (const r of rounds) {
-      const g = Math.sign(r.d); if (g) { if (lead && g !== lead) turn = r; lead = g; }
       if (Math.abs(r.d - prev) > (swing?.by || 0)) swing = { ...r, by: Math.abs(r.d - prev) };
       prev = r.d;
     }
