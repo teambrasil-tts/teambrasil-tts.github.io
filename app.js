@@ -1,0 +1,228 @@
+{
+const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
+const L = {
+  pt: { title: 'Replay de partida', load: 'Abrir partida', paste: 'Cole o código da partida', open: 'Abrir', file: 'ou escolha um arquivo (dá para arrastar aqui)', demo: 'Abrir exemplo', sel: 'Unidade', help: 'Ajudas na mesa', aura: 'Aura ou alcance', free: 'Onde uma reserva inimiga cabe', dang: 'Áreas que o inimigo enxerga', los: 'Linhas de visão', eng: 'Distância de engajamento', vars: 'E se?', varhelp: 'Mova qualquer unidade e uma variação é criada. A partida real nunca muda.', del: 'Apagar', real: 'Mostrar a posição real tracejada', train: 'Modo treino', trainhelp: 'Esconde o turno seguinte. Monte sua jogada e depois revele a real.', trainon: 'Treinar', reveal: 'Revelar jogada real', share: 'Compartilhar', sharehelp: 'O código leva a partida, as variações e os desenhos.', copy: 'Copiar código', save: 'Baixar arquivo', numbers: 'Números', ms: 'Missões', toturn: 'Ir à virada',
+    resv: 'Reservas', edge: 'Faixa de reservas na borda', block: 'O que bloqueia a visão', high: 'Altura que bloqueia', coh: 'Marcar modelos fora da coesão (2″)', layers: 'Camadas', zone: 'Zona de deploy', terr: 'Terreno', objs: 'Objetivos e controle (OC)', names: 'Nomes das unidades', quar: 'Quartos e centro da mesa', real_: 'Paredes medidas na mesa', area: 'Área inteira da peça', both: 'As duas', deep: 'Deep Strike', strat: 'Reserva estratégica', transport: 'Em transporte', norv: 'Sem tipo', nores: 'Ninguém em reserva neste turno.', place: 'Colocar na mesa', placing: 'Toque na mesa onde a unidade vai chegar.', arrived: 'Chegou neste turno', toRes: 'Mandar para reserva', far: d => `A mais de ${d}″ de todo inimigo`, inEdge: d => `Inteira a até ${d}″ da borda`, yes: 'sim', no: 'não', cohOk: 'Coesão', edit: 'Ajustar unidade', name: 'Nome', bw: 'Base: largura (mm)', bl: 'Base: comprimento (mm)', oc: 'OC por modelo', mv: 'Movimento (″)', how: 'Como chega', of: 'de',
+    unit: 'Unidade', model: 'Modelo', pen: 'Caneta', arrow: 'Seta', circle: 'Círculo', ruler: 'Régua', text: 'Texto', erase: 'Borracha', undo: 'Desfazer', redo: 'Refazer', clear: 'Limpar desenhos', concede: (r, n) => `${n} desistiu no round ${r}`, time: r => `O tempo acabou no round ${r}`, agreed: r => `Encerrada em comum acordo no round ${r}`, deploy: 'Posicionamento inicial', end: (r, n) => `Round ${r}, fim do turno de ${n}`, real0: 'Partida real', vari: 'Variação', pick: 'Toque em uma unidade na mesa.', moved: 'Moveu', rot: 'Girar', kill: 'Remover da mesa', tgt: 'Alvo', gap: 'Distância', seen: 'Visíveis', chg: 'Carga', gaps: 'Uma reserva inimiga alcançaria os objetivos', nogap: 'Nenhum objetivo aberto para reservas inimigas', bad: 'Não consegui ler esse código. Confira se ele foi copiado inteiro.', copied: 'Código copiado.', nocopy: 'O navegador não deixou copiar. Selecione o texto na caixa acima.', saved: 'Arquivo salvo.', nosave: 'O arquivo não foi salvo.', sample: 'Partida de exemplo, inventada', turnf: (n, r) => `${n} virou o jogo no round ${r}`, noturn: 'A liderança não mudou', bys: (r, v) => `Maior mudança: round ${r}, ${v} pontos`, dice: 'Média dos dados', pri: 'Primária', sec: 'Secundárias', cp: 'CP no fim', total: 'Total', fixed: 'fixa', secs: 'Pontos de secundária', drawn: 'comprada', scored: 'pontuou', discarded: 'descartada', redrawn: 'recomprada', failed: 'não pontuou', tie: 'empate', textph: 'Escreva e toque na mesa', none: 'Nenhuma registrada', pause: 'Pausar', hidden: 'Treino: próximo turno escondido' },
+  en: { title: 'Match replay', load: 'Open match', paste: 'Paste the match code', open: 'Open', file: 'or choose a file (you can drop it here)', demo: 'Open example', sel: 'Unit', help: 'Board aids', aura: 'Aura or range', free: 'Where enemy reserves fit', dang: 'Areas the enemy can see', los: 'Sight lines', eng: 'Engagement distance', vars: 'What if?', varhelp: 'Move any unit and a variation is created. The real match never changes.', del: 'Delete', real: 'Show the real position dashed', train: 'Training mode', trainhelp: 'Hides the next turn. Set up your play, then reveal the real one.', trainon: 'Train', reveal: 'Reveal the real play', share: 'Share', sharehelp: 'The code carries the match, variations and drawings.', copy: 'Copy code', save: 'Download file', numbers: 'Numbers', ms: 'Missions', toturn: 'Go to turning point',
+    resv: 'Reserves', edge: 'Reserves edge band', block: 'What blocks sight', high: 'Blocking height', coh: 'Mark models out of coherency (2″)', layers: 'Layers', zone: 'Deployment zone', terr: 'Terrain', objs: 'Objectives and control (OC)', names: 'Unit names', quar: 'Table quarters and centre', real_: 'Walls measured on the table', area: 'Whole piece footprint', both: 'Both', deep: 'Deep Strike', strat: 'Strategic Reserves', transport: 'In transport', norv: 'No type', nores: 'Nobody in reserve this turn.', place: 'Put on the board', placing: 'Tap the board where the unit arrives.', arrived: 'Arrived this turn', toRes: 'Send to reserves', far: d => `More than ${d}″ from every enemy`, inEdge: d => `Wholly within ${d}″ of an edge`, yes: 'yes', no: 'no', cohOk: 'Coherency', edit: 'Adjust unit', name: 'Name', bw: 'Base: width (mm)', bl: 'Base: length (mm)', oc: 'OC per model', mv: 'Move (″)', how: 'How it arrives', of: 'of',
+    unit: 'Unit', model: 'Model', pen: 'Pen', arrow: 'Arrow', circle: 'Circle', ruler: 'Ruler', text: 'Text', erase: 'Eraser', undo: 'Undo', redo: 'Redo', clear: 'Clear drawings', concede: (r, n) => `${n} conceded in round ${r}`, time: r => `Time ran out in round ${r}`, agreed: r => `Ended by agreement in round ${r}`, deploy: 'Deployment', end: (r, n) => `Round ${r}, end of ${n}'s turn`, real0: 'Real match', vari: 'Variation', pick: 'Tap a unit on the board.', moved: 'Moved', rot: 'Turn', kill: 'Take off the board', tgt: 'Target', gap: 'Distance', seen: 'Visible', chg: 'Charge', gaps: 'Enemy reserves could reach objectives', nogap: 'No objective is open to enemy reserves', bad: 'I could not read this code. Check that all of it was copied.', copied: 'Code copied.', nocopy: 'The browser blocked copying. Select the text in the box above.', saved: 'File saved.', nosave: 'The file was not saved.', sample: 'Example match, made up', turnf: (n, r) => `${n} turned the game in round ${r}`, noturn: 'The lead never changed', bys: (r, v) => `Biggest swing: round ${r}, ${v} points`, dice: 'Average die', pri: 'Primary', sec: 'Secondaries', cp: 'CP at the end', total: 'Total', fixed: 'fixed', secs: 'Secondary points', drawn: 'drawn', scored: 'scored', discarded: 'discarded', redrawn: 'redrawn', failed: 'not scored', tie: 'tied', textph: 'Write, then tap the board', none: 'None recorded', pause: 'Pause', hidden: 'Training: next turn hidden' }
+};
+const COL = ['var(--ink)', '#e0a800', '#d6336c', '#0c8599', 'var(--bg)'], KEY = 'match-replay-v1';
+let lang = 'pt', m, isDemo = true, s = 0, cur = null, sel = [], tool = 'unit', col = 2, undo = [], redo = [], timer = null, ued = false, train = null, down = null, placing = null, G = [], area = { free: [], dang: [] };
+const t = k => L[lang][k], fmt = (n, d = 1) => n.toLocaleString(lang === 'pt' ? 'pt-BR' : 'en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const esc = v => String(v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
+const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+const V = () => m.vars.find(v => v.id === cur), pos = () => V()?.pos || m.snaps[s].pos, side = p => p === 1 ? 'var(--a)' : 'var(--b)';
+const marks = () => V()?.draw || (m.notes[s] ||= []);
+const LET = { deep: 'D', strat: 'S', transport: 'T' }, kind = r => ({ D: t('deep'), S: t('strat'), T: t('transport') + (r.length > 1 ? ' ' + r[1] : '') })[r[0]] || t('norv');
+const res = () => V()?.res || m.snaps[s].res;
+const pic = () => JSON.stringify({ vars: m.vars, notes: m.notes, units: m.units, cur, s });
+const keep = () => { undo.push(pic()); if (undo.length > 80) undo.shift(); redo = []; };
+const back = (from, to) => { if (!from.length) return; to.push(pic()); const d = JSON.parse(from.pop()); m.vars = d.vars; m.notes = d.notes; m.units = d.units; Core.shapes(m); placing = null; build(); cur = d.cur; s = d.s; sel = sel.filter(i => pos()[i]); draw(); store(); };
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify({ lang, isDemo, code: Core.write(m), s, cur })); } catch { } };
+const limit = () => train == null ? m.snaps.length - 1 : train;
+
+function variation() {
+  if (V()) return V();
+  const id = Math.max(0, ...m.vars.map(v => v.id)) + 1;
+  m.vars.push({ id, name: t('vari') + ' ' + id, s, pos: m.snaps[s].pos.map(p => p && [...p]), res: [...m.snaps[s].res], draw: JSON.parse(JSON.stringify(m.notes[s] || [])) });
+  cur = id; return V();
+}
+function shift(dx, dy, from) {
+  const v = V(), base = from || v.pos;
+  for (const i of sel) { const p = base[i], r = m.models[i].r + m.models[i].h; dx = Math.max(r - p[0], Math.min(m.w - r - p[0], dx)); dy = Math.max(r - p[1], Math.min(m.h - r - p[1], dy)); }
+  for (const i of sel) v.pos[i] = [base[i][0] + dx, base[i][1] + dy, base[i][2] || 0];
+}
+function build() {
+  $('board').setAttribute('viewBox', `0 0 ${m.w} ${m.h}`);
+  for (const id of ['ter', 'objs', 'models']) $(id).textContent = '';
+  if (m.hm) {
+    const c = document.createElement('canvas'), W = c.width = m.w * 4, H = c.height = m.h * 4, x = c.getContext('2d'), d = x.createImageData(W, H);
+    m.hm.forEach((v, i) => { if (v) d.data.set([112, 107, 90, v < 2 ? 70 : 110 + v * 14], i * 4); });
+    x.putImageData(d, 0, 0); el('image', { width: m.w, height: m.h, href: c.toDataURL(), style: 'image-rendering:pixelated' }, $('ter'));
+  }
+  $('rects').textContent = '';
+  m.ter.forEach(r => el('rect', { x: -r[2] / 2, y: -r[3] / 2, width: r[2], height: r[3], rx: .2, ...(m.hm ? { fill: 'none', stroke: 'var(--ter)', 'stroke-width': .12, 'stroke-dasharray': '.5 .4' } : { fill: 'var(--ter)' }), transform: `translate(${r[0]} ${r[1]}) rotate(${r[4]})` }, $('rects')));
+  G = m.models.map((x, i) => { const g = el('g', { 'data-i': i }, $('models')); el('ellipse', { rx: x.r + x.h, ry: x.r, fill: side(x.p), stroke: 'var(--mat)', 'stroke-width': .12 }, g); el('title', {}, g).textContent = m.units[x.u].n; return g; });
+  $('time').max = m.snaps.length - 1;
+}
+const heat = (cells, fill) => cells.length && el('path', { d: cells.map(c => `M${c[0] - .5} ${c[1] - .5}h1v1h-1z`).join(''), fill, opacity: .3 }, $('heat'));
+function compute() {
+  const p = placing ? 3 - m.models[placing[0]].p : sel.length ? m.models[sel[0]].p : 1;
+  area.free = Core.free(m, pos(), p, +$('rFree').value);
+  area.dang = $('cDang').checked ? Core.danger(m, pos(), 3 - p, +$('rDang').value) : [];
+}
+function shape(d, g) {
+  const p = d.p, c = COL[d.c], a = { fill: 'none', stroke: c, 'stroke-width': .35, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+  if (d.t === 'text') { el('text', { x: p[0], y: p[1], style: `fill:${c};font-size:1.6px` }, g).textContent = d.s; return; }
+  if (d.t === 'pen') { el('polyline', { ...a, points: p.join(' ') }, g); return; }
+  const n = Math.hypot(p[2] - p[0], p[3] - p[1]);
+  if (d.t === 'circle') { el('circle', { ...a, cx: p[0], cy: p[1], r: n }, g); el('text', { x: p[0], y: p[1], 'text-anchor': 'middle' }, g).textContent = fmt(n) + '″'; return; }
+  el('line', { ...a, x1: p[0], y1: p[1], x2: p[2], y2: p[3], ...(d.t === 'ruler' ? { 'stroke-dasharray': '1 .7' } : {}) }, g);
+  if (d.t === 'ruler') el('text', { x: (p[0] + p[2]) / 2, y: (p[1] + p[3]) / 2 - .5, 'text-anchor': 'middle' }, g).textContent = fmt(n) + '″';
+  else { const b = Math.atan2(p[3] - p[1], p[2] - p[0]); el('path', { ...a, d: [2.6, -2.6].map(k => `M${p[2]} ${p[3]}L${p[2] + 1.6 * Math.cos(b + k)} ${p[3] + 1.6 * Math.sin(b + k)}`).join('') }, g); }
+}
+// quick = true while dragging: skips the slow area maps and the side panel.
+function draw(quick) {
+  const P = pos(), snap = m.snaps[s], real = snap.pos, v = V();
+  if (!quick) compute();
+  $('board').classList.toggle('live', !!quick);
+  G.forEach((g, i) => { g.style.display = P[i] ? '' : 'none'; if (P[i]) g.style.transform = `translate(${P[i][0]}px,${P[i][1]}px) rotate(${P[i][2] || 0}deg)`; g.firstChild.setAttribute('stroke', sel.includes(i) ? 'var(--sun)' : 'var(--mat)'); g.firstChild.setAttribute('stroke-width', sel.includes(i) ? .3 : .12); });
+  for (const id of ['aura', 'ghost', 'lines', 'draws', 'objs', 'zone']) $(id).textContent = '';
+  $('ter').style.display = $('cTer').checked ? '' : 'none'; $('rects').style.display = $('cTer').checked && (!m.hm || m.view.mode !== 'real') ? '' : 'none';
+  const Z = $('zone'), seg = (a, b, c, d, stroke, w = .22, dash = '') => el('line', { x1: a, y1: b, x2: c, y2: d, stroke, 'stroke-width': w, 'stroke-dasharray': dash }, Z);
+  if ($('cZone').checked) { m.dep.l.forEach(l => seg(...l.slice(0, 4), side(l[4]))); m.dep.c.forEach(c => el('circle', { cx: c[0], cy: c[1], r: c[2], fill: 'none', stroke: 'var(--mut)', 'stroke-width': .2 }, Z)); }
+  if ($('cQuar').checked) { seg(m.w / 2, 0, m.w / 2, m.h, 'var(--mut)', .12, '.6 .5'); seg(0, m.h / 2, m.w, m.h / 2, 'var(--mut)', .12, '.6 .5'); }
+  if ($('cEdge').checked) { const e = +$('rEdge').value; el('path', { d: `M0 0H${m.w}V${m.h}H0zM${e} ${e}V${m.h - e}H${m.w - e}V${e}z`, fill: '#0c8599', opacity: .16, 'fill-rule': 'evenodd' }, Z); }
+  if ($('cObj').checked) m.obj.forEach((o, i) => {
+    const n = Core.control(m, P, o);
+    el('circle', { cx: o[0], cy: o[1], r: 3.79, fill: 'none', stroke: n[0] > n[1] ? side(1) : n[1] > n[0] ? side(2) : 'var(--mut)', 'stroke-width': .2, 'stroke-dasharray': '.6 .5' }, $('objs')); el('text', { x: o[0], y: o[1] + .4, 'text-anchor': 'middle' }, $('objs')).textContent = i + 1; if (n[0] + n[1]) el('text', { x: o[0], y: o[1] + 5, 'text-anchor': 'middle' }, $('objs')).textContent = `OC ${n[0]} × ${n[1]}`;
+  });
+  if (!quick) { $('heat').textContent = ''; if ($('cDang').checked) heat(area.dang, '#e0a800'); if ($('cFree').checked || placing) heat(area.free, '#d62f2f'); }
+  if (sel.length && $('cAura').checked) sel.forEach(i => Core.dots(m.models[i], P[i]).forEach(d => el('circle', { cx: d[0], cy: d[1], r: m.models[i].r + +$('rAura').value, fill: side(m.models[i].p) }, $('aura'))));
+  if ($('cCoh').checked) Core.loose(m, P, Core.idx(m, P, () => true)).forEach(i => el('circle', { cx: P[i][0], cy: P[i][1], r: m.models[i].r + .5, fill: 'none', stroke: 'var(--bad)', 'stroke-width': .3 }, $('lines')));
+  if ($('cName').checked) m.units.forEach((u, k) => { const a = Core.idx(m, P, x => x.u === k); if (a.length) el('text', { x: a.reduce((n, i) => n + P[i][0], 0) / a.length, y: Math.min(...a.map(i => P[i][1] - m.models[i].r)) - .5, 'text-anchor': 'middle' }, $('lines')).textContent = u.n; });
+  const ring = (p, i) => el('ellipse', { rx: m.models[i].r + m.models[i].h, ry: m.models[i].r, transform: `translate(${p[0]} ${p[1]}) rotate(${p[2] || 0})`, fill: 'none', stroke: side(m.models[i].p), 'stroke-width': .15, 'stroke-dasharray': '.4 .3' }, $('ghost'));
+  if (v && $('cReal').checked) real.forEach((p, i) => { if (p && (!P[i] || Core.dist(p, P[i]) > .05)) ring(p, i); });
+  if (train != null && train > s) m.snaps[train].pos.forEach((p, i) => { if (p && (!P[i] || Core.dist(p, P[i]) > .05)) ring(p, i); });
+  const T = Core.targets(m, P, sel);
+  if ($('cLos').checked) T.forEach(o => { const q = o.line || o.near; el('line', { x1: q[0][0], y1: q[0][1], x2: q[1][0], y2: q[1][1], stroke: o.line ? '#0c8599' : 'var(--mut)', 'stroke-width': o.line ? .28 : .12, ...(o.line ? {} : { 'stroke-dasharray': '.5 .6' }) }, $('lines')); });
+  const move = sel.length ? Math.max(0, ...sel.map(i => real[i] && P[i] ? Core.dist(real[i], P[i]) : 0)) : 0;
+  if (move > .05) { const i = sel[0]; el('text', { x: P[i][0], y: P[i][1] - m.models[i].r - .6, 'text-anchor': 'middle' }, $('lines')).textContent = fmt(move) + '″'; }
+  marks().forEach(d => shape(d, $('draws')));
+  if (quick) return;
+  const was = m.snaps[s - 1], fresh = i => s && real[i] && !was.pos[i];
+  $('info').innerHTML = placing ? `<p><b>${t('placing')}</b></p>` : !sel.length ? `<p class="mut">${t('pick')}</p>` : (() => {
+    const x = m.models[sel[0]], u = m.units[x.u], eng = +$('rEng').value, open = Core.open(m, area.free), yes = (k, ok) => `<br>${k}: <b${ok ? '' : ' style="color:var(--bad)"'}>${t(ok ? 'yes' : 'no')}</b>`;
+    const far = +$('rFree').value, edge = +$('rEdge').value, late = u.rv === 'deep' || u.rv === 'strat' || sel.some(fresh);
+    return `<p><b style="color:${side(x.p)}">${esc(m.units[x.u].n)}</b> · ${sel.length} × ${fmt(u.mm, u.mm % 1 ? 1 : 0)}${u.ml > u.mm ? ' × ' + fmt(u.ml, 0) : ''} mm · ${t('moved')} <span${u.mv && move > u.mv + .05 ? ' style="color:var(--bad);font-weight:600"' : ''}>${fmt(move)}″${u.mv ? ` ${t('of')} ${u.mv}″` : ''}</span>${sel.some(fresh) ? ' · ' + t('arrived') : ''}${sel.length > 1 ? yes(t('cohOk'), !Core.loose(m, P, sel).length) : ''}${late ? yes(t('far')(far), !T.length || T[0].gap > far) : ''}${u.rv === 'strat' ? yes(t('inEdge')(edge), Core.byEdge(m, P, sel, edge)) : ''}</p><div class="row" style="margin-bottom:10px"><button data-r="-15">↺ ${t('rot')}</button><button data-r="15">${t('rot')} ↻</button><button data-k>${t('kill')}</button><button data-v>${t('toRes')}</button></div>
+<table><tr><th>${t('tgt')}<th>${t('gap')}<th>${t('seen')}<th>${t('chg')}</tr>${T.slice(0, 8).map(o => { const n = Core.need(o.gap, eng); return `<tr><td>${esc(m.units[o.u].n)}<td>${fmt(o.gap)}″<td>${o.seen}/${o.total}<td>${n > 12 ? '-' : n + '+ (' + Math.round(Core.chance(n) * 100) + '%)'}`; }).join('')}</table>
+<details id="ued"${ued ? ' open' : ''}><summary>${t('edit')}</summary><label class="f">${t('name')}<input id="un" data-u="n" maxlength="60" value="${esc(u.n)}"></label><div class="two">${[['mm', 'bw', 10, 400], ['ml', 'bl', 10, 400], ['oc', 'oc', 0, 99], ['mv', 'mv', 0, 99]].map(f => `<label class="f">${t(f[1])}<input id="u${f[0]}" data-u="${f[0]}" type="number" min="${f[2]}" max="${f[3]}" step="any" value="${u[f[0]]}"></label>`).join('')}</div><label class="f">${t('how')}<select id="urv" data-u="rv">${['', 'deep', 'strat', 'transport'].map(k => `<option value="${k}"${k === u.rv ? ' selected' : ''}>${t(k || 'norv')}</option>`).join('')}</select></label></details>
+${m.obj.length ? `<p style="margin-top:10px">${open.length ? `${t('gaps')} ${open.join(', ')}.` : t('nogap') + '.'}</p>` : ''}`;
+  })();
+  $('ued')?.addEventListener('toggle', e => ued = e.target.open);
+  const wait = {}; res().forEach((on, i) => { if (on) (wait[m.models[i].u] ||= []).push(i); });
+  const came = [...new Set(m.models.flatMap((x, i) => fresh(i) ? [m.units[x.u].n + (was.res[i] ? ` (${kind(was.res[i])})` : '')] : []))];
+  $('resv').innerHTML = (Object.keys(wait).map(k => `<button data-w="${k}" aria-pressed="${placing?.[0] === wait[k][0]}"><b style="color:${side(m.units[k].p)}">●</b> ${esc(m.units[k].n)} × ${wait[k].length}<br><span class="mut" style="color:inherit">${kind(res()[wait[k][0]])} · ${t('place')}</span></button>`).join('') || `<p class="mut">${t('nores')}</p>`) + (came.length ? `<p>${t('arrived')}: ${came.map(esc).join(', ')}</p>` : '');
+  const r = Math.ceil(snap.k / 2);
+  $('when').textContent = snap.k ? t('end')(r, m.names[(snap.t || 1) - 1]) : t('deploy');
+  $('mark').textContent = train != null && train === s ? t('hidden') : isDemo ? t('sample') : [m.layout, ...m.armies].filter(Boolean).join(' · ');
+  $('score').innerHTML = `<span>${esc(m.names[0])}</span><b>${snap.vp[0]} × ${snap.vp[1]}</b><span>${esc(m.names[1])}</span>`;
+  $('time').value = s;
+  $('vsel').innerHTML = `<option value="">${t('real0')}</option>` + m.vars.map(q => `<option value="${q.id}">${esc(q.name)} (${m.snaps[q.s].k ? 'R' + Math.ceil(m.snaps[q.s].k / 2) : t('deploy')})</option>`).join('');
+  $('vsel').value = cur ?? ''; $('vname').hidden = $('vdel').hidden = !v; if (v && document.activeElement !== $('vname')) $('vname').value = v.name;
+  $('btrain').setAttribute('aria-pressed', train != null); $('breveal').hidden = train == null || train > s || s >= m.snaps.length - 1;
+  document.querySelector('.stats').hidden = train != null;
+}
+// Puts a waiting unit on the board in a block around q.
+function putDown(q) {
+  keep(); const v = variation(), x = m.models[placing[0]], c = Math.min(5, Math.ceil(Math.sqrt(placing.length * 1.6))), rows = Math.ceil(placing.length / c), gx = 2 * (x.r + x.h) + .2, gy = 2 * x.r + .2;
+  placing.forEach((i, k) => { v.pos[i] = [q[0] + (k % c - (c - 1) / 2) * gx, q[1] + (Math.floor(k / c) - (rows - 1) / 2) * gy, 0]; v.res[i] = ''; });
+  sel = placing; placing = null; shift(0, 0); draw(); store();
+}
+function stats() {
+  const S = Core.stats(m), last = m.snaps.at(-1), top = Math.max(1, ...S.rounds.map(r => Math.abs(r.d)));
+  const lead = S.turn ? t('turnf')(m.names[S.turn.d > 0 ? 0 : 1], S.turn.r) : t('noturn'), end = m.fin.w && t(m.fin.w)(m.fin.r, m.names[m.fin.p - 1]);
+  $('find').textContent = end || lead; $('toturn').hidden = !S.turn;
+  $('bars').innerHTML = S.rounds.map(r => `<div class="bar${r.r === S.turn?.r ? ' on' : ''}"><span>R${r.r}</span><div class="t"><i style="left:${r.d < 0 ? 50 + r.d / top * 50 : 50}%;width:${Math.abs(r.d) / top * 50}%;background:${side(r.d > 0 ? 1 : 2)}"></i></div><span>${r.d ? esc(m.names[r.d > 0 ? 0 : 1]).slice(0, 40) + ' +' + Math.abs(r.d) : t('tie')}</span></div>`).join('') + (end ? `<p>${esc(lead)}</p>` : '') + (S.swing ? `<p class="mut">${t('bys')(S.swing.r, S.swing.by)}</p>` : '');
+  const row = (k, a, b) => `<tr><td>${k}<td>${a}<td>${b}</tr>`;
+  $('nums').innerHTML = `<tr><th><th>${esc(m.names[0])}<th>${esc(m.names[1])}</tr>` + S.rounds.map(r => row('Round ' + r.r, ...r.vp)).join('') + row(t('pri'), ...last.pri) + row(t('sec'), ...last.sec) + row(t('cp'), ...last.cp) + row(t('dice'), ...S.dice.map(d => d == null ? '-' : fmt(d, 2)));
+  const auto = !m.snaps.some(q => q.ms.some(x => x.e === 'scored'));
+  $('mst').innerHTML = m.snaps.flatMap((q, n) => [...q.ms, ...(auto && n ? [0, 1].map(p => ({ p: p + 1, n: t('secs'), v: q.sec[p] - m.snaps[n - 1].sec[p] })).filter(x => x.v > 0) : [])].map(x => `<tr><td>R${Math.max(1, Math.ceil(q.k / 2))}<td style="color:${side(x.p)}">${esc(m.names[x.p - 1])}<td>${esc(x.n)}<td>${x.e ? t(x.e) : ''}${x.v ? ' +' + x.v : ''}</tr>`)).join('') || `<tr><td>${t('none')}</tr>`;
+}
+function words() {
+  document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en'; $('lang').textContent = lang === 'pt' ? 'English' : 'Português';
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t)); $('txt').placeholder = t('textph');
+  $('tools').innerHTML = ['unit', 'model', 'pen', 'arrow', 'circle', 'ruler', 'text', 'erase'].map(k => `<button data-tool="${k}" aria-pressed="${k === tool}">${t(k)}</button>`).join('') + ['undo', 'redo', 'clear'].map(k => `<button data-do="${k}">${t(k)}</button>`).join('');
+  $('mode').innerHTML = ['real', 'area', 'both'].map(k => `<option value="${k}">${t(k === 'real' ? 'real_' : k)}</option>`).join('');
+  $('play').textContent = timer ? t('pause') : 'Play'; sync(); stats(); draw();
+}
+const sync = () => { $('mode').disabled = !m.hm; $('mode').value = m.view.mode; $('rHigh').disabled = !m.hm; $('rHigh').value = m.view.h; outs(); };
+const outs = () => document.querySelectorAll('aside .r').forEach(r => r.querySelector('output').textContent = r.querySelector('input').value + '″');
+function go(n) { s = Math.max(0, Math.min(limit(), n)); cur = null; placing = null; sel = sel.filter(i => pos()[i]); draw(); store(); }
+function stop() { clearInterval(timer); timer = null; $('play').textContent = 'Play'; }
+function open(text, demo) { const d = Core.read(text); m = d; isDemo = !!demo; s = 0; cur = null; sel = []; undo = []; redo = []; train = null; placing = null; stop(); build(); sync(); stats(); draw(); }
+const tryOpen = (text, demo) => { try { open(text, demo); $('err').textContent = ''; $('loader').hidden = true; $('bload').setAttribute('aria-expanded', false); $('code').value = ''; store(); } catch { $('err').textContent = t('bad'); } };
+
+const at = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform($('board').getScreenCTM().inverse()); return [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100]; };
+const near = (d, q) => { if (d.t === 'text') return Math.abs(q[1] - d.p[1] + .5) < 1.5 && q[0] > d.p[0] - 1 && q[0] < d.p[0] + d.s.length * .9 + 1; if (d.t === 'circle') { const r = Math.hypot(d.p[2] - d.p[0], d.p[3] - d.p[1]); return Math.abs(Core.dist(q, d.p) - r) < 1 || Core.dist(q, d.p) < 1; } for (let i = 0; i + 3 < d.p.length; i += 2) { const [a, b, c, e] = d.p.slice(i, i + 4), l = (c - a) ** 2 + (e - b) ** 2 || 1, k = Math.max(0, Math.min(1, ((q[0] - a) * (c - a) + (q[1] - b) * (e - b)) / l)); if (Math.hypot(q[0] - a - k * (c - a), q[1] - b - k * (e - b)) < 1) return true; } return false; };
+const wipe = q => { const i = marks().findLastIndex(d => near(d, q)); if (i >= 0) { if (!down.kept) { keep(); down.kept = true; } marks().splice(i, 1); draw(true); } };
+$('board').onpointerdown = e => {
+  if (e.button || down) return; const q = at(e), id = e.target.closest?.('[data-i]')?.dataset.i;
+  if (placing) { putDown(q); return; }
+  if (tool === 'unit' || tool === 'model') {
+    if (id == null) { sel = []; draw(); return; }
+    const x = m.models[id], group = tool === 'model' ? [+id] : Core.idx(m, pos(), y => y.u === x.u);
+    if (e.shiftKey && sel.length && m.models[sel[0]].p === x.p) sel = [...new Set([...sel, ...group])]; else if (!sel.includes(+id) || (tool === 'model' && sel.length > 1 && !e.shiftKey)) sel = group;
+    stop(); down = { q, moved: false }; draw();
+  } else if (tool === 'text') { const w = $('txt').value.trim(); if (!w) { $('txt').focus(); e.preventDefault(); return; } keep(); marks().push({ t: 'text', c: col, p: q, s: w }); $('txt').value = ''; draw(); store(); return; }
+  else if (tool === 'erase') { down = { q }; wipe(q); }
+  else { keep(); down = { q, d: { t: tool, c: col, p: tool === 'pen' ? [...q, ...q] : [...q, ...q], s: '' } }; marks().push(down.d); }
+  $('board').setPointerCapture(e.pointerId);
+};
+$('board').onpointermove = e => {
+  if (!down) return; const q = at(e);
+  if (down.d) { const p = down.d.p; if (tool === 'pen') { if (p.length < 800 && Core.dist(q, p.slice(-2)) > .25) p.push(...q); } else { p[2] = q[0]; p[3] = q[1]; } draw(true); }
+  else if (tool === 'erase') wipe(q);
+  else { if (!down.moved) { if (Core.dist(q, down.q) < .3) return; keep(); variation(); down.moved = true; down.from = V().pos.map(p => p && [...p]); } shift(q[0] - down.q[0], q[1] - down.q[1], down.from); draw(true); }
+};
+$('board').onpointerup = $('board').onpointercancel = () => { if (!down) return; if (down.d && tool !== 'pen' && Core.dist(down.d.p.slice(0, 2), down.d.p.slice(2)) < .3) { marks().pop(); undo.pop(); } down = null; draw(); store(); };
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && placing) { placing = null; draw(); return; }
+  if (e.target.matches('input,textarea,select')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? back(redo, undo) : back(undo, redo); return; }
+  const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!k) return;
+  if (sel.length) { e.preventDefault(); keep(); variation(); shift(...k); draw(); store(); } else if (k[0]) go(s + k[0]);
+});
+$('info').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; keep(); const v = variation();
+  if (b.dataset.v != null) { sel.forEach(i => { v.pos[i] = null; v.res[i] = LET[m.units[m.models[i].u].rv] || 'R'; }); sel = []; } else
+  if (b.dataset.k != null) { sel.forEach(i => v.pos[i] = null); sel = []; }
+  else { const a = b.dataset.r * Math.PI / 180, c = [0, 1].map(k => sel.reduce((n, i) => n + v.pos[i][k], 0) / sel.length); sel.forEach(i => { const [x, y] = [v.pos[i][0] - c[0], v.pos[i][1] - c[1]]; v.pos[i] = [c[0] + x * Math.cos(a) - y * Math.sin(a), c[1] + x * Math.sin(a) + y * Math.cos(a), (v.pos[i][2] || 0) + +b.dataset.r]; }); shift(0, 0); }
+  draw(); store();
+};
+$('info').onchange = e => {
+  const k = e.target.dataset.u; if (!k) return; const u = m.units[m.models[sel[0]].u]; keep();
+  if (k === 'n') u.n = e.target.value.trim().slice(0, 60) || u.n; else if (k === 'rv') u.rv = e.target.value;
+  else if (Number.isFinite(e.target.valueAsNumber)) { u[k] = Math.max(+e.target.min, Math.min(+e.target.max, e.target.valueAsNumber)); if (k === 'mm') u.ml = Math.max(u.ml, u.mm); if (k === 'ml') u.mm = Math.min(u.mm, u.ml); }
+  Core.shapes(m); build(); stats(); draw(); store();
+};
+$('resv').onclick = e => { const b = e.target.closest('button'); if (!b) return; stop(); const w = res().flatMap((on, i) => on && m.models[i].u === +b.dataset.w ? [i] : []); placing = placing?.[0] === w[0] ? null : w; sel = []; draw(); if (placing && innerWidth < 1000) $('board').scrollIntoView({ block: 'center' }); };
+$('mode').onchange = e => { m.view.mode = e.target.value; draw(); };
+$('rHigh').oninput = e => { m.view.h = +e.target.value; outs(); draw(); };
+$('tools').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.do === 'undo') back(undo, redo); else if (b.dataset.do === 'redo') back(redo, undo); else if (b.dataset.do === 'clear') { if (marks().length) { keep(); marks().length = 0; draw(); store(); } }
+  else { tool = b.dataset.tool; document.querySelectorAll('[data-tool]').forEach(x => x.setAttribute('aria-pressed', x === b)); const d = !['unit', 'model'].includes(tool); $('board').classList.toggle('draw', d); $('pens').hidden = !d || tool === 'erase'; $('txt').hidden = tool !== 'text'; }
+};
+$('cols').innerHTML = COL.map((c, i) => `<button class="sw" data-c="${i}" aria-label="Cor ${i + 1}" aria-pressed="${i === col}" style="background:${c}"></button>`).join('');
+$('cols').onclick = e => { const b = e.target.closest('button'); if (b) { col = +b.dataset.c; document.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', x === b)); } };
+$('prev').onclick = () => { stop(); go(s - 1); }; $('next').onclick = () => { stop(); go(s + 1); }; $('time').oninput = e => { stop(); go(+e.target.value); };
+$('play').onclick = () => { if (timer) return stop(); if (s >= limit()) go(0); $('play').textContent = t('pause'); timer = setInterval(() => { go(s + 1); if (s >= limit()) stop(); }, 1400); };
+$('toturn').onclick = () => { stop(); train = null; go(Core.stats(m).turn.s); };
+$('btrain').onclick = () => { stop(); train = train == null ? s : null; draw(); };
+$('breveal').onclick = () => { train = s + 1; draw(); };
+$('vsel').onchange = e => { cur = +e.target.value || null; if (V()) { s = V().s; if (train != null) train = Math.max(train, s); } sel = []; draw(); store(); };
+$('vname').oninput = e => { if (V()) { V().name = e.target.value; store(); } }; $('vname').onchange = () => draw();
+$('vdel').onclick = () => { keep(); m.vars = m.vars.filter(v => v.id !== cur); cur = null; draw(); store(); };
+for (const id of ['cAura', 'cFree', 'cDang', 'cLos', 'cReal', 'cEdge', 'cCoh', 'cZone', 'cTer', 'cObj', 'cName', 'cQuar', 'rAura', 'rFree', 'rDang', 'rEng', 'rEdge']) $(id).oninput = () => { outs(); draw(); };
+$('lang').onclick = () => { lang = lang === 'pt' ? 'en' : 'pt'; words(); store(); };
+$('bload').onclick = () => { const h = $('loader').hidden = !$('loader').hidden; $('bload').setAttribute('aria-expanded', !h); if (!h) $('code').focus(); };
+$('go').onclick = () => tryOpen($('code').value); $('demo').onclick = () => tryOpen(Core.sample(), true);
+$('file').onchange = async e => { const f = e.target.files[0]; if (f) tryOpen(await f.text()); e.target.value = ''; };
+$('copy').onclick = async () => { const c = Core.write(m); try { await navigator.clipboard.writeText(c); $('said').textContent = t('copied'); } catch { $('loader').hidden = false; $('code').value = c; $('code').select(); $('said').textContent = t('nocopy'); } };
+// Files: the browser saves them itself on the public site; inside Claude its own save is used.
+if (!window.claude) {
+  $('save').hidden = false;
+  $('save').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([Core.write(m)], { type: 'application/json' })); a.download = 'match-replay.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); $('said').textContent = t('saved'); };
+}
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', async e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (!f) return; $('loader').hidden = false; tryOpen(await f.text()); });
+window.claude?.use?.('downloads').then(d => { if (!d) return; $('save').hidden = false; $('save').onclick = async () => { try { await d.save({ filename: 'match-replay.json', data: Core.write(m) }); $('said').textContent = t('saved'); } catch { $('said').textContent = t('nosave'); } }; }).catch(() => { });
+
+let old = null; try { old = JSON.parse(localStorage.getItem(KEY)); } catch { }
+try { if (!old) throw 0; lang = old.lang === 'en' ? 'en' : 'pt'; open(old.code, old.isDemo); s = Math.min(old.s | 0, m.snaps.length - 1); cur = m.vars.some(v => v.id === old.cur) ? old.cur : null; if (cur) s = V().s; }
+catch { open(Core.sample(), true); s = 5; sel = Core.idx(m, pos(), x => x.u === 2); }
+$('pens').hidden = true; outs(); words();
+}
