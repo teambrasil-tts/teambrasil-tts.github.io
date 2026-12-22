@@ -207,8 +207,8 @@ function stats() {
   }
   const row = (k, a, b) => `<tr><td>${k}<td>${a}<td>${b}</tr>`;
   $('nums').innerHTML = `<tr><th><th>${esc(m.names[0])}<th>${esc(m.names[1])}</tr>` + S.rounds.map(r => row('Round ' + r.r, ...r.vp)).join('') + row(t('pri'), ...last.pri) + row(t('sec'), ...last.sec) + row(t('cp'), ...last.cp) + row(t('dice'), ...S.dice.map(d => d == null ? '-' : fmt(d, 2)));
-  const auto = !m.snaps.some(q => q.ms.some(x => x.e === 'scored'));
-  $('mst').innerHTML = m.snaps.flatMap((q, n) => [...q.ms, ...(auto && n ? [0, 1].map(p => ({ p: p + 1, n: t('secs'), v: q.sec[p] - m.snaps[n - 1].sec[p] })).filter(x => x.v > 0) : [])].map(x => `<tr><td>R${Math.max(1, Math.ceil(q.k / 2))}<td style="color:${side(x.p)}">${esc(m.names[x.p - 1])}<td>${esc(x.n)}<td>${x.e ? t(x.e) : ''}${x.v ? ' +' + x.v : ''}</tr>`)).join('') || `<tr><td>${t('none')}</tr>`;
+  // Points no card explains (fixed ones, or two cards scored in one turn) get a line of their own.
+  $('mst').innerHTML = m.snaps.flatMap((q, n) => [...q.ms, ...(n ? [0, 1].map(p => ({ p: p + 1, n: t('secs'), v: q.sec[p] - m.snaps[n - 1].sec[p] - q.ms.reduce((a, x) => a + (x.p === p + 1 && x.e === 'scored' ? x.v : 0), 0) })).filter(x => x.v > 0) : [])].map(x => `<tr><td>R${Math.max(1, Math.ceil(q.k / 2))}<td style="color:${side(x.p)}">${esc(m.names[x.p - 1])}<td>${esc(x.n)}<td>${x.e ? t(x.e) : ''}${x.v ? ' +' + x.v : ''}</tr>`)).join('') || `<tr><td>${t('none')}</tr>`;
 }
 const playing = () => { $('play').innerHTML = svg(ICON[timer ? 'pause' : 'play']); $('play').setAttribute('aria-label', timer ? t('pause') : 'Play'); };
 function tabs() {

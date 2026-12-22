@@ -98,7 +98,7 @@ const Core = (() => {
       w, h, hmText: str(d.hx ? '' : d.hm, 2e5), hxText: str(d.hx, 4e5), res: d.hx ? 8 : 4, hm: d.hx ? heights(d.hx, w * 8, h * 8) : d.hm ? heights(d.hm, w * 4, h * 4) : null, view: { mode: d.hx || d.hm ? 'both' : 'area', h: 2 },
       fin: ['concede', 'time', 'agreed'].includes(d.fin?.w) ? { w: d.fin.w, p: d.fin.p === 2 ? 2 : 1, r: num(d.fin.r, 1, 5, 1) | 0 } : {},
       dep: { n: str(dep.n), l: list(dep.l).slice(0, 60).map(l => [0, 1, 2, 3].map(i => num(list(l)[i], -100, 2000) / 10).concat(list(l)[4] === 1 ? 1 : 2)), c: list(dep.c).slice(0, 10).map(c => [0, 1, 2].map(i => num(list(c)[i], 0, 2000) / 10)) },
-      names: two(d.names, v => str(v, 30) || '?'), armies: two(d.armies, v => str(v, 40)), dets: two(d.dets, v => str(v, 60)), mis: two(d.mis, v => str(v, 40)), pm: two(d.pm, v => str(v, 60)), ev: str(d.ev, 80), layout: str(d.layout), units, models, snaps,
+      names: two(d.names, v => str(v, 30) || '?'), armies: two(d.armies, v => str(v, 40)), dets: two(d.dets, v => str(v, 100)), mis: two(d.mis, v => str(v, 40)), pm: two(d.pm, v => str(v, 60)), ev: str(d.ev, 80), layout: str(d.layout), units, models, snaps,
       ter: rects(d.ter), fp: rects(d.fp),
       obj: list(d.obj).slice(0, 12).map(o => [num(list(o)[0], 0, 2000) / 10, num(list(o)[1], 0, 2000) / 10]),
       notes, vars: list(d.vars).slice(0, 40).filter(v => snaps[v.s]).map((v, i) => ({ id: i + 1, name: str(v.name, 40), s: v.s | 0, ...photo(v.pos, models.length), sh: list(v.sh).slice(0, 200).map(k => num(k, -200, 199) | 0), draw: drawings(v.draw) }))
