@@ -2,14 +2,14 @@
 const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
 const L = {
   pt: { title: 'Replay de partida', load: 'Abrir partida', paste: 'Cole o código da partida', open: 'Abrir', file: 'ou escolha um arquivo (dá para arrastar aqui)', demo: 'Abrir exemplo', sel: 'Unidade', help: 'Ajudas na mesa', aura: 'Aura ou alcance', free: 'Onde uma reserva inimiga cabe', dang: 'Áreas que o inimigo enxerga', los: 'Linhas de visão', eng: 'Distância de engajamento', vars: 'E se?', varhelp: 'Mova qualquer unidade e uma variação é criada. A partida real nunca muda.', del: 'Apagar', real: 'Mostrar a posição real tracejada', train: 'Modo treino', trainhelp: 'Esconde o turno seguinte. Monte sua jogada e depois revele a real.', trainon: 'Treinar', reveal: 'Revelar jogada real', share: 'Compartilhar', sharehelp: 'O código leva a partida, as variações e os desenhos.', copy: 'Copiar código', save: 'Baixar arquivo', numbers: 'Números', ms: 'Missões', toturn: 'Ir à virada',
-    resv: 'Reservas', edge: 'Faixa de reservas na borda', block: 'O que bloqueia a visão', high: 'Altura que bloqueia', coh: 'Marcar modelos fora da coesão (2″)', layers: 'Camadas', zone: 'Zona de deploy', terr: 'Terreno', objs: 'Objetivos e controle (OC)', names: 'Nomes das unidades', quar: 'Quartos e centro da mesa', real_: 'Paredes medidas na mesa', area: 'Área inteira do terreno', both: 'As duas', deep: 'Deep Strike', strat: 'Reserva estratégica', transport: 'Em transporte', norv: 'Sem tipo', nores: 'Ninguém em reserva neste turno.', place: 'Colocar na mesa', placing: 'Toque na mesa onde a unidade vai chegar.', arrived: 'Chegou neste turno', toRes: 'Mandar para reserva', far: d => `A mais de ${d}″ de todo inimigo`, inEdge: d => `Inteira a até ${d}″ da borda`, yes: 'sim', no: 'não', cohOk: 'Coesão', edit: 'Ajustar unidade', name: 'Nome', bw: 'Base: largura (mm)', bl: 'Base: comprimento (mm)', oc: 'OC por modelo', mv: 'Movimento (″)', how: 'Como chega', of: 'de',
+    resv: 'Reservas', edge: 'Faixa de reservas na borda', block: 'O que bloqueia a visão', high: 'Altura que bloqueia', coh: 'Marcar toda a mesa fora da coesão', layers: 'Camadas', zone: 'Zona de deploy', terr: 'Terreno', objs: 'Objetivos e controle (OC)', names: 'Nomes das unidades', quar: 'Quartos e centro da mesa', real_: 'Paredes medidas na mesa', area: 'Área inteira do terreno', both: 'As duas', deep: 'Deep Strike', strat: 'Reserva estratégica', transport: 'Em transporte', norv: 'Sem tipo', nores: 'Ninguém em reserva neste turno.', place: 'Colocar na mesa', placing: 'Toque na mesa onde a unidade vai chegar.', arrived: 'Chegou neste turno', toRes: 'Mandar para reserva', far: d => `A mais de ${d}″ de todo inimigo`, inEdge: d => `Inteira a até ${d}″ da borda`, yes: 'sim', no: 'não', cohOk: 'Coesão (2″ e 9″)', form: 'Formação', fline: 'Linha', fblock: 'Bloco', fspread: 'Espalhar', selhelp: 'Arraste para mover. Para pegar só alguns modelos, desenhe uma caixa na mesa ou dê dois cliques em um modelo.', edit: 'Ajustar unidade', name: 'Nome', bw: 'Base: largura (mm)', bl: 'Base: comprimento (mm)', oc: 'OC por modelo', mv: 'Movimento (″)', how: 'Como chega', of: 'de',
     unit: 'Unidade', model: 'Modelo', pen: 'Caneta', arrow: 'Seta', circle: 'Círculo', ruler: 'Régua', text: 'Texto', erase: 'Borracha', undo: 'Desfazer', redo: 'Refazer', clear: 'Limpar desenhos', concede: (r, n) => `${n} desistiu no round ${r}`, time: r => `O tempo acabou no round ${r}`, agreed: r => `Encerrada em comum acordo no round ${r}`, deploy: 'Posicionamento inicial', end: (r, n) => `Round ${r}, fim do turno de ${n}`, real0: 'Partida real', vari: 'Variação', pick: 'Toque em uma unidade na mesa.', moved: 'Moveu', rot: 'Girar', kill: 'Remover da mesa', tgt: 'Alvo', gap: 'Distância', seen: 'Visíveis', chg: 'Carga', gaps: 'Uma reserva inimiga alcançaria os objetivos', nogap: 'Nenhum objetivo aberto para reservas inimigas', bad: 'Não consegui ler esse código. Confira se ele foi copiado inteiro.', copied: 'Código copiado.', nocopy: 'O navegador não deixou copiar. Selecione o texto na caixa acima.', saved: 'Arquivo salvo.', nosave: 'O arquivo não foi salvo.', sample: 'Partida de exemplo', turnf: (n, r) => `${n} virou o jogo no round ${r}`, noturn: 'A liderança não mudou', bys: (r, v) => `Maior mudança: round ${r}, ${v} pontos`, dice: 'Média dos dados', pri: 'Primária', sec: 'Secundárias', cp: 'CP no fim', total: 'Total', fixed: 'fixa', secs: 'Pontos de secundária', drawn: 'comprada', scored: 'pontuou', discarded: 'descartada', redrawn: 'recomprada', failed: 'não pontuou', tie: 'empate', textph: 'Escreva e toque na mesa', none: 'Nenhuma registrada', pause: 'Pausar', hidden: 'Treino: próximo turno escondido' },
   en: { title: 'Match replay', load: 'Open match', paste: 'Paste the match code', open: 'Open', file: 'or choose a file (you can drop it here)', demo: 'Open example', sel: 'Unit', help: 'Board aids', aura: 'Aura or range', free: 'Where enemy reserves fit', dang: 'Areas the enemy can see', los: 'Sight lines', eng: 'Engagement distance', vars: 'What if?', varhelp: 'Move any unit and a variation is created. The real match never changes.', del: 'Delete', real: 'Show the real position dashed', train: 'Training mode', trainhelp: 'Hides the next turn. Set up your play, then reveal the real one.', trainon: 'Train', reveal: 'Reveal the real play', share: 'Share', sharehelp: 'The code carries the match, variations and drawings.', copy: 'Copy code', save: 'Download file', numbers: 'Numbers', ms: 'Missions', toturn: 'Go to turning point',
-    resv: 'Reserves', edge: 'Reserves edge band', block: 'What blocks sight', high: 'Blocking height', coh: 'Mark models out of coherency (2″)', layers: 'Layers', zone: 'Deployment zone', terr: 'Terrain', objs: 'Objectives and control (OC)', names: 'Unit names', quar: 'Table quarters and centre', real_: 'Walls measured on the table', area: 'Whole terrain area', both: 'Both', deep: 'Deep Strike', strat: 'Strategic Reserves', transport: 'In transport', norv: 'No type', nores: 'Nobody in reserve this turn.', place: 'Put on the board', placing: 'Tap the board where the unit arrives.', arrived: 'Arrived this turn', toRes: 'Send to reserves', far: d => `More than ${d}″ from every enemy`, inEdge: d => `Wholly within ${d}″ of an edge`, yes: 'yes', no: 'no', cohOk: 'Coherency', edit: 'Adjust unit', name: 'Name', bw: 'Base: width (mm)', bl: 'Base: length (mm)', oc: 'OC per model', mv: 'Move (″)', how: 'How it arrives', of: 'of',
+    resv: 'Reserves', edge: 'Reserves edge band', block: 'What blocks sight', high: 'Blocking height', coh: 'Mark everyone out of coherency', layers: 'Layers', zone: 'Deployment zone', terr: 'Terrain', objs: 'Objectives and control (OC)', names: 'Unit names', quar: 'Table quarters and centre', real_: 'Walls measured on the table', area: 'Whole terrain area', both: 'Both', deep: 'Deep Strike', strat: 'Strategic Reserves', transport: 'In transport', norv: 'No type', nores: 'Nobody in reserve this turn.', place: 'Put on the board', placing: 'Tap the board where the unit arrives.', arrived: 'Arrived this turn', toRes: 'Send to reserves', far: d => `More than ${d}″ from every enemy`, inEdge: d => `Wholly within ${d}″ of an edge`, yes: 'yes', no: 'no', cohOk: 'Coherency (2″ and 9″)', form: 'Formation', fline: 'Line', fblock: 'Block', fspread: 'Spread', selhelp: 'Drag to move. To take only some models, draw a box on the board or double-click a model.', edit: 'Adjust unit', name: 'Name', bw: 'Base: width (mm)', bl: 'Base: length (mm)', oc: 'OC per model', mv: 'Move (″)', how: 'How it arrives', of: 'of',
     unit: 'Unit', model: 'Model', pen: 'Pen', arrow: 'Arrow', circle: 'Circle', ruler: 'Ruler', text: 'Text', erase: 'Eraser', undo: 'Undo', redo: 'Redo', clear: 'Clear drawings', concede: (r, n) => `${n} conceded in round ${r}`, time: r => `Time ran out in round ${r}`, agreed: r => `Ended by agreement in round ${r}`, deploy: 'Deployment', end: (r, n) => `Round ${r}, end of ${n}'s turn`, real0: 'Real match', vari: 'Variation', pick: 'Tap a unit on the board.', moved: 'Moved', rot: 'Turn', kill: 'Take off the board', tgt: 'Target', gap: 'Distance', seen: 'Visible', chg: 'Charge', gaps: 'Enemy reserves could reach objectives', nogap: 'No objective is open to enemy reserves', bad: 'I could not read this code. Check that all of it was copied.', copied: 'Code copied.', nocopy: 'The browser blocked copying. Select the text in the box above.', saved: 'File saved.', nosave: 'The file was not saved.', sample: 'Example match', turnf: (n, r) => `${n} turned the game in round ${r}`, noturn: 'The lead never changed', bys: (r, v) => `Biggest swing: round ${r}, ${v} points`, dice: 'Average die', pri: 'Primary', sec: 'Secondaries', cp: 'CP at the end', total: 'Total', fixed: 'fixed', secs: 'Secondary points', drawn: 'drawn', scored: 'scored', discarded: 'discarded', redrawn: 'redrawn', failed: 'not scored', tie: 'tied', textph: 'Write, then tap the board', none: 'None recorded', pause: 'Pause', hidden: 'Training: next turn hidden' }
 };
 const COL = ['var(--ink)', '#e0a800', '#d6336c', '#0c8599', 'var(--bg)'], KEY = 'match-replay-v1';
-let lang = 'pt', m, isDemo = true, s = 0, cur = null, sel = [], tool = 'unit', col = 2, undo = [], redo = [], timer = null, ued = false, train = null, down = null, placing = null, G = [], area = { free: [], dang: [] };
+let lang = 'pt', m, isDemo = true, s = 0, cur = null, sel = [], tool = 'unit', col = 2, undo = [], redo = [], timer = null, last = {}, ued = false, train = null, down = null, placing = null, zonePath = [], box = null, G = [], area = { free: [], dang: [] };
 const t = k => L[lang][k], fmt = (n, d = 1) => n.toLocaleString(lang === 'pt' ? 'pt-BR' : 'en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const esc = v => String(v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
 const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
@@ -37,13 +37,13 @@ function shift(dx, dy, from) {
 function build() {
   $('board').setAttribute('viewBox', `0 0 ${m.w} ${m.h}`);
   for (const id of ['ter', 'areas', 'objs', 'models']) $(id).textContent = '';
-  if (m.hm) {
-    const c = document.createElement('canvas'), W = c.width = m.w * 4, H = c.height = m.h * 4, x = c.getContext('2d'), d = x.createImageData(W, H);
-    m.hm.forEach((v, i) => { if (v) d.data.set([112, 107, 90, v < 2 ? 70 : 110 + v * 14], i * 4); });
-    x.putImageData(d, 0, 0); el('image', { width: m.w, height: m.h, href: c.toDataURL(), style: 'image-rendering:pixelated' }, $('ter'));
+  if (m.hm && m.res) {
+    const cls = [[v => v < 0 || v > 0, .3], [v => v > 0, .45], [v => v > 1, .55], [v => v > 2, .75]];
+    cls.forEach(([on, o]) => el('path', { d: Core.outline(m, i => on(m.hm[i])), fill: 'var(--ter)', opacity: o, 'fill-rule': 'evenodd' }, $('ter')));
   }
+  zonePath = m.zones.map(z => z && Core.outline(m, i => z.has(m.lab[i])));
   $('rects').textContent = '';
-  m.fp.forEach(r => el('rect', { x: -r[2] / 2, y: -r[3] / 2, width: r[2], height: r[3], fill: 'var(--ter)', opacity: .28, transform: `translate(${r[0]} ${r[1]}) rotate(${r[4]})` }, $('areas')));
+  if (!m.lab) m.fp.forEach(r => el('rect', { x: -r[2] / 2, y: -r[3] / 2, width: r[2], height: r[3], fill: 'var(--ter)', opacity: .28, transform: `translate(${r[0]} ${r[1]}) rotate(${r[4]})` }, $('areas')));
   if (!m.fp.length || !m.hm) m.ter.forEach(r => el('rect', { x: -r[2] / 2, y: -r[3] / 2, width: r[2], height: r[3], rx: .2, ...(m.hm ? { fill: 'none', stroke: 'var(--ter)', 'stroke-width': .12, 'stroke-dasharray': '.5 .4' } : { fill: 'var(--ter)' }), transform: `translate(${r[0]} ${r[1]}) rotate(${r[4]})` }, $('rects')));
   G = m.models.map((x, i) => { const g = el('g', { 'data-i': i }, $('models')); el('ellipse', { rx: x.r + x.h, ry: x.r, fill: side(x.p), stroke: 'var(--mat)', 'stroke-width': .12 }, g); el('title', {}, g).textContent = m.units[x.u].n; return g; });
   $('time').max = m.snaps.length - 1;
@@ -77,12 +77,16 @@ function draw(quick) {
   if ($('cQuar').checked) { seg(m.w / 2, 0, m.w / 2, m.h, 'var(--mut)', .12, '.6 .5'); seg(0, m.h / 2, m.w, m.h / 2, 'var(--mut)', .12, '.6 .5'); }
   if ($('cEdge').checked) { const e = +$('rEdge').value; el('path', { d: `M0 0H${m.w}V${m.h}H0zM${e} ${e}V${m.h - e}H${m.w - e}V${e}z`, fill: '#0c8599', opacity: .16, 'fill-rule': 'evenodd' }, Z); }
   if ($('cObj').checked) m.obj.forEach((o, i) => {
-    const n = Core.control(m, P, o);
-    el('circle', { cx: o[0], cy: o[1], r: 3.79, fill: 'none', stroke: n[0] > n[1] ? side(1) : n[1] > n[0] ? side(2) : 'var(--mut)', 'stroke-width': .2, 'stroke-dasharray': '.6 .5' }, $('objs')); el('text', { x: o[0], y: o[1] + .4, 'text-anchor': 'middle' }, $('objs')).textContent = i + 1; if (n[0] + n[1]) el('text', { x: o[0], y: o[1] + 5, 'text-anchor': 'middle' }, $('objs')).textContent = `OC ${n[0]} × ${n[1]}`;
+    const n = Core.control(m, P, i), own = n[0] > n[1] ? side(1) : n[1] > n[0] ? side(2) : 'var(--mut)';
+    if (zonePath[i]) el('path', { d: zonePath[i], fill: own, 'fill-opacity': n[0] === n[1] ? .06 : .2, stroke: own, 'stroke-width': .22, 'fill-rule': 'evenodd' }, $('objs')); else
+    el('circle', { cx: o[0], cy: o[1], r: 3.79, fill: 'none', stroke: n[0] > n[1] ? side(1) : n[1] > n[0] ? side(2) : 'var(--mut)', 'stroke-width': .2, 'stroke-dasharray': '.6 .5' }, $('objs')); el('text', { x: o[0], y: o[1] + .4, 'text-anchor': 'middle' }, $('lines')).textContent = i + 1; if (n[0] + n[1]) el('text', { x: o[0], y: o[1] + (zonePath[i] ? 1.9 : 5), 'text-anchor': 'middle' }, $('lines')).textContent = `OC ${n[0]} × ${n[1]}`;
   });
   if (!quick) { $('heat').textContent = ''; if ($('cDang').checked) heat(area.dang, '#e0a800'); if ($('cFree').checked || placing) heat(area.free, '#d62f2f'); }
   if (sel.length && $('cAura').checked) sel.forEach(i => Core.dots(m.models[i], P[i]).forEach(d => el('circle', { cx: d[0], cy: d[1], r: m.models[i].r + +$('rAura').value, fill: side(m.models[i].p) }, $('aura'))));
-  if ($('cCoh').checked) Core.loose(m, P, Core.idx(m, P, () => true)).forEach(i => el('circle', { cx: P[i][0], cy: P[i][1], r: m.models[i].r + .5, fill: 'none', stroke: 'var(--bad)', 'stroke-width': .3 }, $('lines')));
+  const mine = [...new Set(sel.map(i => m.models[i].u))];
+  Core.loose(m, P, Core.idx(m, P, x => $('cCoh').checked || mine.includes(x.u))).forEach(i => el('circle', { cx: P[i][0], cy: P[i][1], r: m.models[i].r + .5, fill: 'none', stroke: 'var(--bad)', 'stroke-width': .3 }, $('lines')));
+  mine.forEach(u => { const w = Core.widest(m, P, u); if (w && w.gap > 9.01) { const [a, b] = [P[w.a], P[w.b]]; el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: 'var(--bad)', 'stroke-width': .2, 'stroke-dasharray': '.4 .3' }, $('lines')); el('text', { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 - .4, 'text-anchor': 'middle' }, $('lines')).textContent = fmt(w.gap) + '″'; } });
+  if (box) el('rect', { x: Math.min(box[0], box[2]), y: Math.min(box[1], box[3]), width: Math.abs(box[2] - box[0]), height: Math.abs(box[3] - box[1]), fill: 'var(--sun)', 'fill-opacity': .15, stroke: 'var(--sun)', 'stroke-width': .15 }, $('lines'));
   if ($('cName').checked) m.units.forEach((u, k) => { const a = Core.idx(m, P, x => x.u === k); if (a.length) el('text', { x: a.reduce((n, i) => n + P[i][0], 0) / a.length, y: Math.min(...a.map(i => P[i][1] - m.models[i].r)) - .5, 'text-anchor': 'middle' }, $('lines')).textContent = u.n; });
   const ring = (p, i) => el('ellipse', { rx: m.models[i].r + m.models[i].h, ry: m.models[i].r, transform: `translate(${p[0]} ${p[1]}) rotate(${p[2] || 0})`, fill: 'none', stroke: side(m.models[i].p), 'stroke-width': .15, 'stroke-dasharray': '.4 .3' }, $('ghost'));
   if (v && $('cReal').checked) real.forEach((p, i) => { if (p && (!P[i] || Core.dist(p, P[i]) > .05)) ring(p, i); });
@@ -94,10 +98,10 @@ function draw(quick) {
   marks().forEach(d => shape(d, $('draws')));
   if (quick) return;
   const was = m.snaps[s - 1], fresh = i => s && real[i] && !was.pos[i];
-  $('info').innerHTML = placing ? `<p><b>${t('placing')}</b></p>` : !sel.length ? `<p class="mut">${t('pick')}</p>` : (() => {
+  $('info').innerHTML = placing ? `<p><b>${t('placing')}</b></p>` : !sel.length ? `<p class="mut">${t('pick')} ${t('selhelp')}</p>` : (() => {
     const x = m.models[sel[0]], u = m.units[x.u], eng = +$('rEng').value, open = Core.open(m, area.free), yes = (k, ok) => `<br>${k}: <b${ok ? '' : ' style="color:var(--bad)"'}>${t(ok ? 'yes' : 'no')}</b>`;
     const far = +$('rFree').value, edge = +$('rEdge').value, late = u.rv === 'deep' || u.rv === 'strat' || sel.some(fresh);
-    return `<p><b style="color:${side(x.p)}">${esc(m.units[x.u].n)}</b> · ${sel.length} × ${fmt(u.mm, u.mm % 1 ? 1 : 0)}${u.ml > u.mm ? ' × ' + fmt(u.ml, 0) : ''} mm · ${t('moved')} <span${u.mv && move > u.mv + .05 ? ' style="color:var(--bad);font-weight:600"' : ''}>${fmt(move)}″${u.mv ? ` ${t('of')} ${u.mv}″` : ''}</span>${sel.some(fresh) ? ' · ' + t('arrived') : ''}${sel.length > 1 ? yes(t('cohOk'), !Core.loose(m, P, sel).length) : ''}${late ? yes(t('far')(far), !T.length || T[0].gap > far) : ''}${u.rv === 'strat' ? yes(t('inEdge')(edge), Core.byEdge(m, P, sel, edge)) : ''}</p><div class="row" style="margin-bottom:10px"><button data-r="-15">↺ ${t('rot')}</button><button data-r="15">${t('rot')} ↻</button><button data-k>${t('kill')}</button><button data-v>${t('toRes')}</button></div>
+    return `<p><b style="color:${side(x.p)}">${esc(m.units[x.u].n)}</b> · ${sel.length} × ${fmt(u.mm, u.mm % 1 ? 1 : 0)}${u.ml > u.mm ? ' × ' + fmt(u.ml, 0) : ''} mm · ${t('moved')} <span${u.mv && move > u.mv + .05 ? ' style="color:var(--bad);font-weight:600"' : ''}>${fmt(move)}″${u.mv ? ` ${t('of')} ${u.mv}″` : ''}</span>${sel.some(fresh) ? ' · ' + t('arrived') : ''}${sel.length > 1 ? yes(t('cohOk'), !Core.loose(m, P, sel).length) : ''}${late ? yes(t('far')(far), !T.length || T[0].gap > far) : ''}${u.rv === 'strat' ? yes(t('inEdge')(edge), Core.byEdge(m, P, sel, edge)) : ''}</p><div class="row" style="margin-bottom:10px"><button data-r="-15">↺ ${t('rot')}</button><button data-r="15">${t('rot')} ↻</button><button data-k>${t('kill')}</button><button data-v>${t('toRes')}</button></div>${sel.length > 1 ? `<div class="row" style="margin-bottom:10px"><span class="mut">${t('form')}</span>${['fline', 'fblock', 'fspread'].map(k => `<button data-f="${k}">${t(k)}</button>`).join('')}</div>` : ''}
 <table><tr><th>${t('tgt')}<th>${t('gap')}<th>${t('seen')}<th>${t('chg')}</tr>${T.slice(0, 8).map(o => { const n = Core.need(o.gap, eng); return `<tr><td>${esc(m.units[o.u].n)}<td>${fmt(o.gap)}″<td>${o.seen}/${o.total}<td>${n > 12 ? '-' : n + '+ (' + Math.round(Core.chance(n) * 100) + '%)'}`; }).join('')}</table>
 <details id="ued"${ued ? ' open' : ''}><summary>${t('edit')}</summary><label class="f">${t('name')}<input id="un" data-u="n" maxlength="60" value="${esc(u.n)}"></label><div class="two">${[['mm', 'bw', 10, 400], ['ml', 'bl', 10, 400], ['oc', 'oc', 0, 99], ['mv', 'mv', 0, 99]].map(f => `<label class="f">${t(f[1])}<input id="u${f[0]}" data-u="${f[0]}" type="number" min="${f[2]}" max="${f[3]}" step="any" value="${u[f[0]]}"></label>`).join('')}</div><label class="f">${t('how')}<select id="urv" data-u="rv">${['', 'deep', 'strat', 'transport'].map(k => `<option value="${k}"${k === u.rv ? ' selected' : ''}>${t(k || 'norv')}</option>`).join('')}</select></label></details>
 ${m.obj.length ? `<p style="margin-top:10px">${open.length ? `${t('gaps')} ${open.join(', ')}.` : t('nogap') + '.'}</p>` : ''}`;
@@ -121,6 +125,14 @@ function putDown(q) {
   keep(); const v = variation(), x = m.models[placing[0]], c = Math.min(5, Math.ceil(Math.sqrt(placing.length * 1.6))), rows = Math.ceil(placing.length / c), gx = 2 * (x.r + x.h) + .2, gy = 2 * x.r + .2;
   placing.forEach((i, k) => { v.pos[i] = [q[0] + (k % c - (c - 1) / 2) * gx, q[1] + (Math.floor(k / c) - (rows - 1) / 2) * gy, 0]; v.res[i] = ''; });
   sel = placing; placing = null; shift(0, 0); draw(); store();
+}
+// Rearranges the selected models around their centre: shoulder to shoulder in a line or a block, or as wide as coherency allows.
+function shapeUp(kind, v) {
+  const n = sel.length, c = [0, 1].map(k => sel.reduce((a, i) => a + v.pos[i][k], 0) / n), w = Math.max(...sel.map(i => 2 * (m.models[i].r + m.models[i].h))), gapIn = kind === 'fspread' ? 1.95 : .05;
+  const first = v.pos[sel[0]], lastP = v.pos[sel.at(-1)], a = kind === 'fblock' ? 0 : Math.atan2(lastP[1] - first[1], lastP[0] - first[0]), most = Math.floor((8.95 + w) / (w + .05)) + 1, cols = kind === 'fblock' ? Math.min(5, Math.ceil(Math.sqrt(n * 1.6))) : Math.min(n, most), rows = Math.ceil(n / cols);
+  const step = Math.min(w + gapIn, cols > 1 ? (8.7 + w) / Math.hypot(cols - 1, rows - 1) : 99);   // never wider than the 9-inch coherency limit
+  sel.forEach((i, k) => { const x = (k % cols - (cols - 1) / 2) * step, y = (Math.floor(k / cols) - (rows - 1) / 2) * step; v.pos[i] = [c[0] + x * Math.cos(a) - y * Math.sin(a), c[1] + x * Math.sin(a) + y * Math.cos(a), v.pos[i][2] || 0]; });
+  shift(0, 0);
 }
 function stats() {
   const S = Core.stats(m), last = m.snaps.at(-1), top = Math.max(1, ...S.rounds.map(r => Math.abs(r.d)));
@@ -153,9 +165,10 @@ $('board').onpointerdown = e => {
   if (e.button || down) return; const q = at(e), id = e.target.closest?.('[data-i]')?.dataset.i;
   if (placing) { putDown(q); return; }
   if (tool === 'unit' || tool === 'model') {
-    if (id == null) { sel = []; draw(); return; }
-    const x = m.models[id], group = tool === 'model' ? [+id] : Core.idx(m, pos(), y => y.u === x.u);
-    if (e.shiftKey && sel.length && m.models[sel[0]].p === x.p) sel = [...new Set([...sel, ...group])]; else if (!sel.includes(+id) || (tool === 'model' && sel.length > 1 && !e.shiftKey)) sel = group;
+    if (id == null) { stop(); down = { q, box: true, add: e.shiftKey ? [...sel] : [] }; $('board').setPointerCapture(e.pointerId); return; }
+    const now = Date.now(), twice = last.i === +id && now - last.t < 400; last = { i: +id, t: now };
+    const x = m.models[id], group = tool === 'model' || twice ? [+id] : Core.idx(m, pos(), y => y.u === x.u);
+    if (e.shiftKey && sel.length && m.models[sel[0]].p === x.p) sel = [...new Set([...sel, ...group])]; else if (twice || !sel.includes(+id) || (tool === 'model' && sel.length > 1 && !e.shiftKey)) sel = group;
     stop(); down = { q, moved: false }; draw();
   } else if (tool === 'text') { const w = $('txt').value.trim(); if (!w) { $('txt').focus(); e.preventDefault(); return; } keep(); marks().push({ t: 'text', c: col, p: q, s: w }); $('txt').value = ''; draw(); store(); return; }
   else if (tool === 'erase') { down = { q }; wipe(q); }
@@ -164,11 +177,21 @@ $('board').onpointerdown = e => {
 };
 $('board').onpointermove = e => {
   if (!down) return; const q = at(e);
+  if (down.box) { box = [...down.q, ...q]; draw(true); return; }
   if (down.d) { const p = down.d.p; if (tool === 'pen') { if (p.length < 800 && Core.dist(q, p.slice(-2)) > .25) p.push(...q); } else { p[2] = q[0]; p[3] = q[1]; } draw(true); }
   else if (tool === 'erase') wipe(q);
   else { if (!down.moved) { if (Core.dist(q, down.q) < .3) return; keep(); variation(); down.moved = true; down.from = V().pos.map(p => p && [...p]); } shift(q[0] - down.q[0], q[1] - down.q[1], down.from); draw(true); }
 };
-$('board').onpointerup = $('board').onpointercancel = () => { if (!down) return; if (down.d && tool !== 'pen' && Core.dist(down.d.p.slice(0, 2), down.d.p.slice(2)) < .3) { marks().pop(); undo.pop(); } down = null; draw(); store(); };
+$('board').onpointerup = $('board').onpointercancel = () => {
+  if (down?.box) {
+    const b = box; box = null; sel = down.add;
+    if (b && Math.hypot(b[2] - b[0], b[3] - b[1]) > .5) {
+      const hit = Core.idx(m, pos(), (x, i) => { const p = pos()[i]; return p[0] >= Math.min(b[0], b[2]) && p[0] <= Math.max(b[0], b[2]) && p[1] >= Math.min(b[1], b[3]) && p[1] <= Math.max(b[1], b[3]); });
+      const p = sel.length ? m.models[sel[0]].p : hit.length ? m.models[hit[0]].p : 0; sel = [...new Set([...sel, ...hit.filter(i => m.models[i].p === p)])];
+    }
+    down = null; draw(); return;
+  }
+  if (!down) return; if (down.d && tool !== 'pen' && Core.dist(down.d.p.slice(0, 2), down.d.p.slice(2)) < .3) { marks().pop(); undo.pop(); } down = null; draw(); store(); };
 addEventListener('keydown', e => {
   if (e.key === 'Escape' && placing) { placing = null; draw(); return; }
   if (e.target.matches('input,textarea,select')) return;
@@ -178,7 +201,7 @@ addEventListener('keydown', e => {
 });
 $('info').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; keep(); const v = variation();
-  if (b.dataset.v != null) { sel.forEach(i => { v.pos[i] = null; v.res[i] = LET[m.units[m.models[i].u].rv] || 'R'; }); sel = []; } else
+  if (b.dataset.v != null) { sel.forEach(i => { v.pos[i] = null; v.res[i] = LET[m.units[m.models[i].u].rv] || 'R'; }); sel = []; } else if (b.dataset.f) shapeUp(b.dataset.f, v); else
   if (b.dataset.k != null) { sel.forEach(i => v.pos[i] = null); sel = []; }
   else { const a = b.dataset.r * Math.PI / 180, c = [0, 1].map(k => sel.reduce((n, i) => n + v.pos[i][k], 0) / sel.length); sel.forEach(i => { const [x, y] = [v.pos[i][0] - c[0], v.pos[i][1] - c[1]]; v.pos[i] = [c[0] + x * Math.cos(a) - y * Math.sin(a), c[1] + x * Math.sin(a) + y * Math.cos(a), (v.pos[i][2] || 0) + +b.dataset.r]; }); shift(0, 0); }
   draw(); store();
