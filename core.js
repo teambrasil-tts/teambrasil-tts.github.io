@@ -12,6 +12,7 @@ const Core = (() => {
     if (p.length < 2 || (d.t !== 'text' && p.length < 4)) return null;
     return { t: d.t, c: num(d.c, 0, 4) | 0, p: p.length % 2 ? p.slice(0, -1) : p, s: str(d.s, 80) };
   }
+  const rects = v => list(v).slice(0, 200).map(t => [0, 1, 2, 3].map(i => num(list(t)[i], 0, 2000) / 10).concat(num(list(t)[4], 0, 360)));
   const drawings = v => list(v).slice(0, 300).map(drawing).filter(Boolean);
   // One token per model: "x,y" or "x,y,angle" on the board, "0" gone, or waiting:
   // "D" Deep Strike, "S" Strategic Reserves, "T3" in transport 3, "T" in a transport, "R" unknown.
@@ -44,11 +45,11 @@ const Core = (() => {
     const notes = {};
     for (const [k, v] of Object.entries(d.notes || {})) if (snaps[k]) notes[+k] = drawings(v);
     const m = {
-      w, h, hmText: str(d.hm, 2e5), hm: d.hm ? heights(d.hm, w * h * 16) : null, view: { mode: d.hm ? 'real' : 'area', h: 3 },
+      w, h, hmText: str(d.hm, 2e5), hm: d.hm ? heights(d.hm, w * h * 16) : null, view: { mode: d.hm ? 'real' : 'area', h: 2 },
       fin: ['concede', 'time', 'agreed'].includes(d.fin?.w) ? { w: d.fin.w, p: d.fin.p === 2 ? 2 : 1, r: num(d.fin.r, 1, 5, 1) | 0 } : {},
       dep: { n: str(dep.n), l: list(dep.l).slice(0, 60).map(l => [0, 1, 2, 3].map(i => num(list(l)[i], -100, 2000) / 10).concat(list(l)[4] === 1 ? 1 : 2)), c: list(dep.c).slice(0, 10).map(c => [0, 1, 2].map(i => num(list(c)[i], 0, 2000) / 10)) },
       names: two(d.names, v => str(v, 30) || '?'), armies: two(d.armies, v => str(v, 40)), layout: str(d.layout), units, models, snaps,
-      ter: list(d.ter).slice(0, 200).map(t => [0, 1, 2, 3].map(i => num(list(t)[i], 0, 2000) / 10).concat(num(list(t)[4], 0, 360))),
+      ter: rects(d.ter), fp: rects(d.fp),
       obj: list(d.obj).slice(0, 12).map(o => [num(list(o)[0], 0, 2000) / 10, num(list(o)[1], 0, 2000) / 10]),
       notes, vars: list(d.vars).slice(0, 40).filter(v => snaps[v.s]).map((v, i) => ({ id: i + 1, name: str(v.name, 40), s: v.s | 0, ...photo(v.pos, models.length), draw: drawings(v.draw) }))
     };
@@ -59,7 +60,7 @@ const Core = (() => {
     const t = a => a.map(x => Math.round(x * 10));
     return JSON.stringify({
       v: 1, w: m.w, h: m.h, names: m.names, armies: m.armies, layout: m.layout, units: m.units, hm: m.hmText, fin: m.fin, dep: { n: m.dep.n, l: m.dep.l.map(l => [...t(l.slice(0, 4)), l[4]]), c: m.dep.c.map(t) },
-      ter: m.ter.map(r => [...t(r.slice(0, 4)), r[4]]), obj: m.obj.map(t), snaps: m.snaps.map(s => ({ ...s, res: undefined, pos: pack(s) })),
+      ter: m.ter.map(r => [...t(r.slice(0, 4)), r[4]]), fp: m.fp.map(r => [...t(r.slice(0, 4)), r[4]]), obj: m.obj.map(t), snaps: m.snaps.map(s => ({ ...s, res: undefined, pos: pack(s) })),
       notes: m.notes, vars: m.vars.map(v => ({ name: v.name, s: v.s, pos: pack(v), draw: v.draw }))
     });
   }
@@ -92,7 +93,7 @@ const Core = (() => {
     for (; a < b; a++) if (high(a)) return true;
     return false;
   }
-  const sees = (m, p, q) => !(m.view.mode !== 'area' && m.hm && walls(m, p, q)) && !((m.view.mode !== 'real' || !m.hm) && m.ter.some(t => crosses(p, q, t)));
+  const sees = (m, p, q) => !(m.view.mode !== 'area' && m.hm && walls(m, p, q)) && !((m.view.mode !== 'real' || !m.hm) && (m.fp?.length ? m.fp : m.ter).some(t => crosses(p, q, t)));
   // A long base is a row of circles along its axis.
   const dots = (x, p) => { if (x.h < .05) return [p]; const a = (p[2] || 0) * Math.PI / 180; return [-1, -.5, 0, .5, 1].map(k => [p[0] + Math.cos(a) * x.h * k, p[1] + Math.sin(a) * x.h * k]); };
   const reach = (x, p, q) => Math.min(...dots(x, p).map(d => dist(d, q))) - x.r;
@@ -143,38 +144,8 @@ const Core = (() => {
     return { rounds, turn, swing, dice: [d[1] ? d[0] / d[1] : null, d[3] ? d[2] / d[3] : null] };
   }
 
-  function sample() {
-    // Player 1 is Red (right side), as on the table. Paths are drawn from the left and turned 180 degrees below.
-    const U = [['Linha A', 32, 10, [[7, 10], [13, 9], [22, 8], [22, 8], [22, 8], [22, 8]], [10, 10, 8, 6, 5, 5]], ['Guarda A', 32, 10, [[13, 22], [13, 22], [13, 22], [13, 22], [13, 22], [13, 22]], [10, 10, 10, 10, 9, 9]],
-      ['Elite A', 40, 5, [[8, 34], [16, 30], [22, 27], [24, 24], [28, 23], [30, 22]], [5, 5, 4, 3, 3, 2]], ['Pesados A', 60, 3, [[7, 40], [14, 38], [20, 36], [28, 36], [36, 34], [38, 35]], [3, 3, 3, 3, 2, 2]], ['Tanque A', 92, 1, [[9, 16], [15, 17], [17, 18], [22, 17], [27, 16], [34, 14]], [1, 1, 1, 1, 1, 1], 120, 'z'],
-      ['Linha B', 32, 10, [[53, 34], [46, 35], [38, 36], [38, 36], [40, 37], [43, 39]], [10, 10, 9, 8, 3, 1]], ['Guarda B', 32, 10, [[47, 22], [47, 22], [47, 22], [47, 22], [47, 22], [47, 22]], [10, 10, 10, 10, 10, 8]],
-      ['Elite B', 40, 5, [[0, 0], [0, 0], [36, 18], [31, 20], [33, 22], [36, 25]], [5, 5, 5, 4, 1, 0], 40, '', 'deep'], ['Pesados B', 60, 3, [[53, 5], [46, 6], [36, 5], [28, 6], [24, 12], [24, 12]], [3, 3, 3, 2, 1, 0]], ['Tanque B', 92, 1, [[51, 29], [47, 29], [40, 26], [37, 27], [37, 28], [38, 29]], [1, 1, 1, 1, 0, 0], 120]];
-    const T = [[0, 0], [0, 3], [0, 8], [5, 3], [10, 6], [5, 6], [10, 4], [15, 8], [5, 0], [10, 7], [5, 3]];
-    const M = [[], [['Avançar', 'scored', 3], ['Cerco', 'discarded', 0]], [['Avançar', 'scored', 4], ['Dominar flanco', 'scored', 4]], [['Caçada', 'redrawn', 0], ['Segurar centro', 'scored', 3]], [['Segurar centro', 'scored', 6], ['Cerco', 'failed', 0]], [['Dominar flanco', 'scored', 6], ['Reconhecer', 'discarded', 0]], [['Caçada', 'scored', 4], ['Avançar', 'failed', 0]], [['Quebrar linha', 'scored', 5], ['Reconhecer', 'scored', 3]], [['Quebrar linha', 'discarded', 0], ['Cerco', 'failed', 0]], [['Cerco', 'scored', 4], ['Segurar centro', 'scored', 3]], [['Reconhecer', 'scored', 3], ['Dominar flanco', 'failed', 0]]];
-    const D = [[0, 0], [102, 30], [15, 4], [132, 40], [28, 8], [140, 40], [35, 10], [164, 40], [20, 6], [108, 30], [10, 3]], E = [[0, 0], [10, 3], [111, 30], [21, 6], [152, 40], [24, 7], [144, 40], [30, 9], [87, 30], [14, 4], [66, 20]];
-    const pri = [0, 0], sec = [0, 0], cp = [0, 0];
-    const snaps = T.map((t, k) => {
-      const w = k ? (k + 1) % 2 : -1; if (k) { pri[w] += t[0]; sec[w] += t[1]; if (k % 2) { cp[0]++; cp[1]++; } if (k % 3 === 0) cp[w]--; }
-      const pos = U.flatMap(([, mm, n, path, left, , ang, rv], u) => {
-        const A = u < 5, up = Math.ceil(k / 2), dn = Math.floor(k / 2), q = path[A ? up : dn], a = left[A ? dn : up], c = n === 1 ? 1 : n === 3 ? 3 : 5, rows = Math.ceil(n / c), g = mm / MM + .2;
-        return Array.from({ length: n }, (_, i) => rv && dn < 2 ? 'D' : i < a ? Math.round((60 - q[0] - (i % c - (c - 1) / 2) * g) * 10) + ',' + Math.round((44 - q[1] - (Math.floor(i / c) - (rows - 1) / 2) * g) * 10) + (n === 1 ? ang ? ',30' : ',160' : '') : '0');
-      }).join(' ');
-      return { k, t: w + 1, pos, vp: [pri[0] + sec[0], pri[1] + sec[1]], pri: [...pri], sec: [...sec], cp: [...cp], ms: M[k].map(([n, e, v]) => ({ p: w + 1, n, e, v })), dice: [...D[k], ...E[k]] };
-    });
-    const ter = [[150, 152, 60, 45, 0], [450, 288, 60, 45, 0], [242, 100, 45, 80, 0], [358, 340, 45, 80, 0], [270, 262, 50, 50, 45], [330, 178, 50, 50, 45], [125, 337, 70, 35, 0], [475, 103, 70, 35, 0]];
-    // Ruins: a low floor with 5-inch walls on two sides.
-    let hm = '', last = '', n = 0; const put = c => { if (c === last) n++; else { hm += last && last + (n > 1 ? n : ''); last = c; n = 1; } };
-    for (let y = 0; y < 176; y++) for (let x = 0; x < 240; x++) {
-      let c = 'A';
-      for (const t of ter) { const f = t[0] < 300 ? 1 : -1, q = local([(x + .5) / 4, (y + .5) / 4], [t[0] / 10, t[1] / 10, 0, 0, t[4]]), u = q[0] * f + t[2] / 20, v = q[1] * f + t[3] / 20; if (u >= 0 && v >= 0 && u <= t[2] / 10 && v <= t[3] / 10) c = u < .4 || v < .4 ? 'F' : 'B'; }
-      put(c);
-    }
-    put('');
-    return JSON.stringify({
-      v: 1, w: 60, h: 44, names: ['Jogador A', 'Jogador B'], armies: ['', ''], layout: '', snaps, ter, hm, units: U.map((u, i) => ({ n: u[0], p: i < 5 ? 1 : 2, mm: u[1], ml: u[5] || u[1], c: u[2], rv: u[7] || '', oc: u[2] === 1 ? 5 : u[2] === 10 ? 2 : 1 })),
-      dep: { n: 'Hammer and Anvil', l: [[420, 0, 420, 440, 1], [180, 0, 180, 440, 2]], c: [] }, obj: [[135, 222], [225, 78], [300, 220], [375, 362], [465, 218]]
-    });
-  }
+  // A real test match, with neutral names.
+  const sample = () => `{"armies":["",""],"dep":{"c":[],"l":[[420,0,420,440,1],[180,0,180,440,2]],"n":"Hammer and Anvil"},"fin":{"p":1,"r":3,"w":"concede"},"h":44,"hm":"A2238EA13D2A224E2D14B9A215ED14A225ED14A225D15A225D15A225D11A229D9A202C2A27D8A98C11A94C2A27DA107B5A3CA94C2A27DA115CA94C2A27D2A114CA94C2A27D2A114CA94C2A143CA94C2A143CA94C2A85D4A149C2A84D6A148C2A84D6A148C2A84D6A148C2A49BA29D3A2D6A148C2A49BA29D3A3D4A149C2A49BA29D3A2D6A145D6A48BA29D11A143D10A46BA29D11A145D6A48BA29D4AD6A40CA104D6A48BA29D3A2D5A41CA104D6A48BA29D3A2D6A40CA104D6A48D2A33D6A39BC11A94D6A45D5A33D6A39B12A94D6A44D6A33D6A40B3A100D10A41D6A35D4A146D6A41D8A95BA7BA6BA6BA70D3A41D8A95DA7DA6DA6DA70C2A42D8A93D31A64C2A42D8A95DA7DA6DA6DA70C2A42D8A93D27A68C2A41D9A45BA5BA41D28A67C2A41D9A44B2A5CA5B2A36DA7DA6DA6DA70C2A41D8EA44B2A5CA5B2A36BA7BA6BA6BA70C2A40D9EA44B2A5CA5B2A129C2A40D9EA44B2A5CA5B2A129C2A38D11E2A50CA5B2A129C2A32B5D9E5A187C2A37D2A10E2A187C2A238C2A235BC4A2762E3D8A115B6A108E2D8A116C6BA107ED9A121CBA58B2CD4E10A32ED9A121CBA32BC6A22D11E4A31ED9A121CBA32BCA27D12E2A32ED10A120CBA32BCA27D13EA32ED10A120CBA32BCA27D13EA32ED10A120CBA33CA27D13EA32D11A120CBA62D12EA32D11A120CBA63D11EA32D11A120CBA63D11EA32D11A186D10EA32D11A187D9EA32D10A189D9A32D10A189D3A5DA32DA198D3A5CA32D2A205CA32DA206CA32DA132BA73CA32DA132BA73BA32CA132BA73BA32BA132BA32BA73BA132CA32BA73BA132DA32CA73BA132DA32CA206DA32CA205D2A32CA5D3A198DA32DA5D3A189D10A32D9A189D10A32ED9A187D11A32ED10A186D11A32ED11A63BCA120D11A32ED11A63BCA120D11A32ED12A62BCA120D11A32ED13A27CA33BCA120D10EA32ED13A27CBA32BCA120D10EA32ED13A27CBA32BCA120D10EA32E2D12A27CBA32BCA121D9EA31E4D11A22C6BA32BCA121D9EA32E10D4CB2A58BCA121D9EA107BC6A116D8E2A108B6A115D8E3A2762C4BA235C2A238C2A187E2A10D2A37C2A187E4D10B5A32C2A129B2A5CA50E2D11A38C2A129B2A5CA5B2A44ED9A40C2A129B2A5CA5B2A44ED9A40C2A70BA6BA6BA7BA36B2A5CA5B2A44D9A41C2A70DA6DA6DA7DA36B2A5CA5B2A44D9A41C2A67D28A41BA5BA45D9A41C2A68D27A93D8A42C2A70DA6DA6DA7DA95D8A42C2A64D31A93D8A42C2A70DA6DA6DA7DA95D8A41D3A70BA6BA6BA7BA95D8A41D6A146D4A35D6A41D10A100B3A40D6A33D6A44D6A94B12A39D6A33D5A45D6A94C11BA39D6A33D2A48D6A104CA40D6A2D3A29BA48D6A104CA41D5A2D3A29BA48D6A104CA40D6AD4A29BA48D6A145D11A29BA46D10A143D11A29BA48D6A145D6A2D3A29BA49C2A149D4A3D3A29BA49C2A148D6A2D3A29BA49C2A148D6A84C2A148D6A84C2A148D6A84C2A149D4A85C2A94CA143C2A94CA143C2A94CA114D2A27C2A94CA114D2A27C2A94CA115DA27C2A94CA3B5A107DA27C2A94C11A98D8A27C2A202D9A229D11A225D15A225D15A225D14EA225D14EA215B9D14E2A224D2A13EA2238","layout":"","names":["Jogador Red","Jogador Blue"],"obj":[[132,222],[228,78],[300,220],[372,362],[468,218]],"snaps":[{"cp":[2,2],"dice":[0,0,0,0],"k":0,"ms":[],"pos":"504,242 504,228 504,215 504,203 504,189 446,126 451,314 94,192 95,205 95,218 95,232 94,245 156,131 158,375 T2 T2 T2 D T7 T7 T7 T7 T7 S S S S S","pri":[0,0],"sec":[0,0],"t":0,"vp":[10,10]},{"cp":[2,2],"dice":[88,21,0,0],"k":1,"ms":[{"e":"drawn","n":"Eliminar líder","p":1,"v":0},{"e":"drawn","n":"Flanquear","p":1,"v":0}],"pos":"424,247 425,233 424,220 424,208 425,193 372,166 372,374 94,192 95,205 95,218 95,232 94,245 156,131 158,375 T2 T2 T2 D T7 T7 T7 T7 T7 S S S S S","pri":[0,0],"sec":[0,0],"t":1,"vp":[10,10]},{"cp":[3,3],"dice":[76,19,38,12],"k":2,"ms":[{"e":"drawn","n":"Sinalizar","p":2,"v":0},{"e":"drawn","n":"Defender posição","p":2,"v":0},{"e":"discarded","n":"Sinalizar","p":2,"v":0},{"e":"drawn","n":"Golpe pesado","p":2,"v":0},{"e":"redrawn","n":"Defender posição","p":2,"v":0},{"e":"drawn","n":"Limpar área","p":2,"v":0}],"pos":"424,247 425,233 424,220 424,208 425,193 372,166 0 146,159 178,153 189,137 163,161 137,176 223,186 359,385 412,373 414,354 413,337 D T7 T7 T7 T7 T7 S S S S S","pri":[0,10],"sec":[0,0],"t":2,"vp":[10,20]},{"cp":[5,4],"dice":[146,39,34,8],"k":3,"ms":[{"e":"drawn","n":"Derrubar blindado","p":1,"v":0},{"e":"drawn","n":"Limpar área","p":1,"v":0},{"e":"discarded","n":"Derrubar blindado","p":1,"v":0},{"e":"discarded","n":"Flanquear","p":1,"v":0}],"pos":"424,247 425,233 424,220 424,208 425,193 260,205 0 0 0 0 0 0 223,186 359,385 413,388 406,365 396,333 276,23 T7 T7 T7 T7 T7 S S S S S","pri":[9,10],"sec":[10,0],"t":1,"vp":[29,20]},{"cp":[6,5],"dice":[16,5,54,17],"k":4,"ms":[{"e":"drawn","n":"Sem prisioneiros","p":2,"v":0},{"e":"drawn","n":"Terra de ninguém","p":2,"v":0}],"pos":"424,247 425,233 424,220 424,208 425,193 0 0 0 0 0 0 0 214,246 381,366 0 0 0 276,23 T7 T7 T7 T7 T7 124,35 111,37 135,40 136,52 113,55","pri":[9,17],"sec":[10,9],"t":2,"vp":[29,36]},{"cp":[6,7],"dice":[0,0,0,0],"k":5,"ms":[],"pos":"381,196 380,183 380,170 380,157 382,143 0 0 0 0 0 0 0 214,246 381,366 0 0 0 283,166 T7 T7 T7 T7 T7 124,35 111,37 135,40 136,52 113,55","pri":[9,17],"sec":[10,9],"t":1,"vp":[29,36]},{"cp":[6,7],"dice":[0,0,0,0],"k":6,"ms":[],"pos":"381,196 380,183 380,170 380,157 382,143 0 0 0 0 0 0 0 214,246 381,366 0 0 0 283,166 T7 T7 T7 T7 T7 124,35 111,37 135,40 136,52 113,55","pri":[9,17],"sec":[10,9],"t":2,"vp":[29,36]}],"ter":[[477,350,98,25,270],[524,110,19,79,270],[76,330,19,79,90],[123,90,98,25,90],[154,245,29,63,0],[226,39,33,63,270],[232,102,62,48,270],[268,245,48,44,90],[260,360,42,27,90],[332,195,48,44,270],[340,80,42,27,270],[374,401,33,63,90],[368,338,62,48,90],[446,195,29,63,180]],"units":[{"c":5,"ml":28.5,"mm":28.5,"mv":6,"n":"Batedores","oc":1,"p":1,"rv":"","z":false},{"c":1,"ml":90,"mm":90,"mv":10,"n":"Caminhante","oc":4,"p":1,"rv":"","z":false},{"c":1,"ml":100,"mm":100,"mv":12,"n":"Transporte A","oc":2,"p":1,"rv":"","z":false},{"c":5,"ml":28.5,"mm":28.5,"mv":6,"n":"Batedores","oc":1,"p":2,"rv":"","z":false},{"c":1,"ml":100,"mm":100,"mv":12,"n":"Transporte B","oc":2,"p":2,"rv":"","z":false},{"c":1,"ml":90,"mm":90,"mv":8,"n":"Couraçado","oc":4,"p":2,"rv":"","z":false},{"c":3,"ml":40,"mm":40,"mv":5,"n":"Pesados","oc":1,"p":1,"rv":"transport","z":false},{"c":1,"ml":90,"mm":90,"mv":16,"n":"Aeronave","oc":3,"p":1,"rv":"deep","z":false},{"c":5,"ml":32,"mm":32,"mv":6,"n":"Atiradores","oc":1,"p":2,"rv":"transport","z":false},{"c":5,"ml":28.5,"mm":28.5,"mv":8,"n":"Infiltradores","oc":1,"p":2,"rv":"strat","z":false}],"v":1,"w":60,"fp":[[300,220,115,100,0],[225,77,71,115,0],[134,222,71,115,0],[340,80,40,60,0],[380,120,60,20,0],[470,70,40,60,0],[122,90,25,100,0],[520,110,60,20,0],[375,363,71,115,0],[466,218,71,115,0],[260,360,40,60,0],[220,320,60,20,0],[130,370,40,60,0],[478,350,25,100,0],[80,330,60,20,0]]}`;
   return { read, write, shapes, gap, dots, byEdge, loose, control, sees, dist, targets, need, chance, danger, free, open, stats, sample, idx };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

@@ -47,11 +47,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px 4px;t
 <div class="row" style="justify-content:space-between;margin-bottom:10px"><span id="when" aria-live="polite"></span><span id="mark" class="mut"></span></div>
 <div class="row tools" id="tools" role="toolbar"></div>
 <div class="row tools" id="pens" hidden><span class="row" id="cols"></span><input type="text" id="txt" maxlength="80" style="flex:1;min-width:150px" aria-label="Texto"></div>
-<svg id="board" role="group" preserveAspectRatio="xMidYMid meet"><g id="ter"></g><g id="rects"></g><g id="zone" pointer-events="none"></g><g id="heat"></g><g id="aura" opacity=".25"></g><g id="objs"></g><g id="ghost"></g><g id="models"></g><g id="lines" pointer-events="none"></g><g id="draws" pointer-events="none"></g></svg>
+<svg id="board" role="group" preserveAspectRatio="xMidYMid meet"><g id="areas"></g><g id="ter"></g><g id="rects"></g><g id="zone" pointer-events="none"></g><g id="heat"></g><g id="aura" opacity=".25"></g><g id="objs"></g><g id="ghost"></g><g id="models"></g><g id="lines" pointer-events="none"></g><g id="draws" pointer-events="none"></g></svg>
 <div class="row time"><button id="prev" aria-label="Turno anterior">◀</button><button id="play">Play</button><button id="next" aria-label="Próximo turno">▶</button><input type="range" id="time" min="0" step="1" aria-label="Turno"><button id="toturn" data-t="toturn">Ir à virada</button></div>
 <style>
 .stats{background:var(--soft);padding:20px;margin-top:24px;border-radius:4px}.stats>div{display:grid;gap:28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
-.bar{display:grid;grid-template-columns:34px minmax(0,1fr) 120px;gap:10px;align-items:center;min-height:34px;font-size:15px}.bar>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar .t{position:relative;height:18px;border-left:1px solid var(--line)}.bar i{position:absolute;top:0;bottom:0}.bar.on{font-weight:600;background:linear-gradient(var(--sun),var(--sun)) left/4px 100% no-repeat;padding-left:8px}
+.bar{display:grid;grid-template-columns:34px minmax(0,1fr) 142px;gap:10px;align-items:center;min-height:34px;font-size:15px}.bar>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar .t{position:relative;height:18px;border-left:1px solid var(--line)}.bar i{position:absolute;top:0;bottom:0}.bar.on{font-weight:600;background:linear-gradient(var(--sun),var(--sun)) left/4px 100% no-repeat;padding-left:8px}
 </style>
 <section class="stats"><div><div><h2 id="find"></h2><div id="bars"></div></div><div><h2 data-t="numbers">Números</h2><table id="nums"></table></div><div><h2 data-t="ms">Missões</h2><table id="mst"></table></div></div></section>
 </div><aside>
@@ -63,7 +63,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px 4px;t
 <label class="c"><input type="checkbox" id="cDang"><span data-t="dang">Áreas que o inimigo enxerga</span></label><div class="r"><input type="range" id="rDang" min="6" max="72" value="72" aria-label="Alcance inimigo"><output></output></div>
 <label class="c"><input type="checkbox" id="cEdge"><span data-t="edge">Faixa de reservas na borda</span></label><div class="r"><input type="range" id="rEdge" min="3" max="12" value="6" aria-label="Faixa da borda"><output></output></div>
 <label class="c"><input type="checkbox" id="cLos" checked><span data-t="los">Linhas de visão</span></label>
-<label class="f"><span data-t="block">O que bloqueia a visão</span><select id="mode"></select></label><div class="r"><label for="rHigh" data-t="high">Altura que bloqueia</label><output></output><input type="range" id="rHigh" min="1" max="10" value="3" style="grid-column:1/-1"></div>
+<label class="f"><span data-t="block">O que bloqueia a visão</span><select id="mode"></select></label><div class="r"><label for="rHigh" data-t="high">Altura que bloqueia</label><output></output><input type="range" id="rHigh" min="1" max="10" value="2" style="grid-column:1/-1"></div>
 <label class="c"><input type="checkbox" id="cCoh"><span data-t="coh">Marcar modelos fora da coesão (2″)</span></label>
 <div class="r"><label for="rEng" data-t="eng">Distância de engajamento</label><output></output><input type="range" id="rEng" min="0" max="3" value="1" style="grid-column:1/-1"></div></section>
 <section><h2 data-t="layers">Camadas</h2>
@@ -76,4 +76,4 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px 4px;t
 <section><h2 data-t="train">Modo treino</h2><p class="mut" data-t="trainhelp">Esconde o turno seguinte. Monte sua jogada e depois revele a real.</p><div class="row"><button id="btrain" aria-pressed="false" data-t="trainon">Treinar</button><button id="breveal" hidden data-t="reveal">Revelar jogada real</button></div></section>
 <section><h2 data-t="share">Compartilhar</h2><p class="mut" data-t="sharehelp">O código leva a partida, as variações e os desenhos.</p><div class="row"><button id="copy" data-t="copy">Copiar código</button><button id="save" hidden data-t="save">Baixar arquivo</button></div><div id="said" class="mut" aria-live="polite"></div></section>
 </aside></main>
-<script src="core.js?v=20261222"></script><script src="app.js?v=20261222"></script></body></html>
+<script src="core.js?v=20261222b"></script><script src="app.js?v=20261222b"></script></body></html>
