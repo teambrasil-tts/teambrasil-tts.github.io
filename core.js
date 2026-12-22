@@ -92,7 +92,7 @@ const Core = (() => {
       w, h, hmText: str(d.hx ? '' : d.hm, 2e5), hxText: str(d.hx, 4e5), res: d.hx ? 8 : 4, hm: d.hx ? heights(d.hx, w * 8, h * 8) : d.hm ? heights(d.hm, w * 4, h * 4) : null, view: { mode: d.hx || d.hm ? 'both' : 'area', h: 2 },
       fin: ['concede', 'time', 'agreed'].includes(d.fin?.w) ? { w: d.fin.w, p: d.fin.p === 2 ? 2 : 1, r: num(d.fin.r, 1, 5, 1) | 0 } : {},
       dep: { n: str(dep.n), l: list(dep.l).slice(0, 60).map(l => [0, 1, 2, 3].map(i => num(list(l)[i], -100, 2000) / 10).concat(list(l)[4] === 1 ? 1 : 2)), c: list(dep.c).slice(0, 10).map(c => [0, 1, 2].map(i => num(list(c)[i], 0, 2000) / 10)) },
-      names: two(d.names, v => str(v, 30) || '?'), armies: two(d.armies, v => str(v, 40)), layout: str(d.layout), units, models, snaps,
+      names: two(d.names, v => str(v, 30) || '?'), armies: two(d.armies, v => str(v, 40)), dets: two(d.dets, v => str(v, 60)), layout: str(d.layout), units, models, snaps,
       ter: rects(d.ter), fp: rects(d.fp),
       obj: list(d.obj).slice(0, 12).map(o => [num(list(o)[0], 0, 2000) / 10, num(list(o)[1], 0, 2000) / 10]),
       notes, vars: list(d.vars).slice(0, 40).filter(v => snaps[v.s]).map((v, i) => ({ id: i + 1, name: str(v.name, 40), s: v.s | 0, ...photo(v.pos, models.length), sh: list(v.sh).slice(0, 200).map(k => num(k, -200, 199) | 0), draw: drawings(v.draw) }))
@@ -105,7 +105,7 @@ const Core = (() => {
   function write(m) {
     const t = a => a.map(x => Math.round(x * 10));
     return JSON.stringify({
-      v: 1, w: m.w, h: m.h, names: m.names, armies: m.armies, layout: m.layout, units: m.units, hm: m.hmText, hx: m.hxText, fin: m.fin, dep: { n: m.dep.n, l: m.dep.l.map(l => [...t(l.slice(0, 4)), l[4]]), c: m.dep.c.map(t) },
+      v: 1, w: m.w, h: m.h, names: m.names, armies: m.armies, dets: m.dets, layout: m.layout, units: m.units, hm: m.hmText, hx: m.hxText, fin: m.fin, dep: { n: m.dep.n, l: m.dep.l.map(l => [...t(l.slice(0, 4)), l[4]]), c: m.dep.c.map(t) },
       ter: m.ter.map(r => [...t(r.slice(0, 4)), r[4]]), fp: m.fp.map(r => [...t(r.slice(0, 4)), r[4], r[5]]), obj: m.obj.map(t), snaps: m.snaps.map(s => ({ ...s, res: undefined, pos: pack(s) })),
       notes: m.notes, vars: m.vars.map(v => ({ name: v.name, s: v.s, pos: pack(v), sh: v.sh, draw: v.draw }))
     });
