@@ -76,10 +76,70 @@ const Core = (() => {
   // Base radius r and half length h of the straight part (0 for round bases), from the unit's base in mm.
   const shapes = m => m.models.forEach(x => { const u = m.units[x.u]; x.r = u.mm / MM / 2; x.h = (u.ml - u.mm) / MM / 2; });
 
+  // Whose deployment zone a point is in: [player or 0, closest player]. A colour's lines cut the board in two:
+  // its zone is the part without the other colour's lines. Quarters start at the middle circle, so they are carried on to its centre.
+  function zoneAt(m, x, y) {
+    const cut = [[], []], near = [1e9, 1e9], o = m.dep.c[0]; x += .0013; y += .0017;
+    m.dep.l.forEach(l => {
+      const p = l[4] - 1, dx = l[2] - l[0], dy = l[3] - l[1], k = Math.max(0, Math.min(1, ((x - l[0]) * dx + (y - l[1]) * dy) / (dx * dx + dy * dy || 1)));
+      near[p] = Math.min(near[p], Math.hypot(x - l[0] - k * dx, y - l[1] - k * dy)); cut[p].push(l);
+      if (o) for (const i of [0, 2]) if (Math.abs(Math.hypot(l[i] - o[0], l[i + 1] - o[1]) - o[2]) < .5) cut[p].push([l[i], l[i + 1], o[0], o[1]]);
+    });
+    if (!cut[0].length || !cut[1].length) return [0, 0];
+    const close = near[0] <= near[1] ? 1 : 2, turn = (a, b, c, d, e, f) => (c - a) * (f - b) - (d - b) * (e - a) > 0;
+    if (o && Math.hypot(x - o[0], y - o[1]) < o[2]) return [0, close];
+    for (const p of [0, 1]) {
+      const q = cut[1 - p][0], X = (q[0] + q[2]) / 2 + .0031, Y = (q[1] + q[3]) / 2 + .0029;
+      const odd = cut[p].filter(l => {
+        const n = Math.hypot(l[2] - l[0], l[3] - l[1]) || 1, ex = (l[2] - l[0]) / n * 1e-4, ey = (l[3] - l[1]) / n * 1e-4, e = [l[0] - ex, l[1] - ey, l[2] + ex, l[3] + ey];
+        return turn(...e, x, y) !== turn(...e, X, Y) && turn(x, y, X, Y, e[0], e[1]) !== turn(x, y, X, Y, e[2], e[3]);
+      }).length % 2;
+      if (odd) return [p + 1, p + 1];
+    }
+    return [0, close];
+  }
+  // Codes from tables before v1.11.16 gave unmarked units to the closest home objective, which is wrong in the
+  // corners of some zones. The zone they deployed in tells the real owner; then each army keeps its own units.
+  function owners(m) {
+    const first = m.snaps[0]; if (!first || first.k) return;
+    const votes = [{}, {}], vote = (p, u) => { if (u.fa) votes[p - 1][u.fa] = (votes[p - 1][u.fa] || 0) + 1; }, own = u => m.models.flatMap((x, i) => x.u === u ? [i] : []);
+    m.units.forEach((u, k) => {
+      const i = own(k).find(i => first.pos[i]), z = i == null ? 0 : zoneAt(m, first.pos[i][0], first.pos[i][1])[0];
+      if (z) u.p = z; if (z || own(k).some(i => first.res[i])) vote(u.p, u);
+    });
+    const main = votes.map(v => Object.keys(v).sort((a, b) => v[b] - v[a])[0]);
+    if (main[0] && main[1] && main[0] !== main[1]) m.units.forEach(u => { const p = main.indexOf(u.fa); if (p >= 0) u.p = p + 1; });
+    m.models.forEach(x => x.p = m.units[x.u].p);
+  }
+  // What happened to each unit in the turn that ends at photo s: models destroyed, taken off to reserves, arrived, or
+  // back on the table. A model that is in neither place was destroyed, unless a later photo shows it again (away).
+  function events(m, s) {
+    const a = m.snaps[s - 1], b = m.snaps[s]; if (!a || !b) return [];
+    const here = (q, i) => !!q.pos[i] || !!q.res[i];
+    return m.units.map((x, u) => {
+      const e = { u, p: x.p, lost: [], away: [], toRes: [], came: [], back: [], left: 0, wiped: false };
+      m.models.forEach((y, i) => {
+        if (y.u !== u) return; const was = here(a, i), is = here(b, i); if (is) e.left++;
+        if (was && !is) (m.snaps.slice(s + 1).some(q => here(q, i)) ? e.away : e.lost).push(i);
+        else if (a.pos[i] && b.res[i]) e.toRes.push(i);
+        else if (b.pos[i] && a.res[i]) e.came.push(i);
+        else if (!was && is) e.back.push(i);
+      });
+      e.wiped = !!e.lost.length && !e.left && !e.away.length; return e;
+    }).filter(e => e.lost.length || e.away.length || e.toRes.length || e.came.length || e.back.length);
+  }
+  // Photo in which unit u was destroyed, 0 when it was not (yet, at photo s).
+  function deadAt(m, u, s) { for (let n = s; n > 0; n--) { const e = events(m, n).find(e => e.u === u); if (e) return e.wiped ? n : 0; } return 0; }
+  // How much of the starting army is left at each photo, in %: wounds, or models when the wounds are not known.
+  function strength(m) {
+    const base = m.models.flatMap((x, i) => m.snaps[0].pos[i] || m.snaps[0].res[i] ? [i] : []), size = i => m.snaps.map(q => q.hp[i]).find(Boolean)?.[1], hp = base.every(size);
+    return { hp, left: m.snaps.map(q => [1, 2].map(p => { const own = base.filter(i => m.models[i].p === p), all = own.reduce((n, i) => n + (hp ? size(i) : 1), 0); return all ? Math.round(100 * own.reduce((n, i) => n + (q.pos[i] || q.res[i] ? hp ? q.hp[i]?.[0] ?? size(i) : 1 : 0), 0) / all) : 0; })) };
+  }
+
   function read(text) {
     const d = JSON.parse(text);
     if (!d || d.v !== 1 || !list(d.units).length || !list(d.snaps).length) throw Error('format');
-    const units = d.units.slice(0, 200).map(u => ({ n: str(u.n), p: u.p === 2 ? 2 : 1, mm: num(u.mm, 10, 400, 32), ml: Math.max(num(u.mm, 10, 400, 32), num(u.ml, 0, 400, 0)), c: num(u.c, 1, 200, 1) | 0, rv: ['deep', 'strat', 'transport'].includes(u.rv) ? u.rv : '', oc: num(u.oc, 0, 99, 1), mv: num(u.mv, 0, 99, 0), hd: u.hd == null ? num(u.mm, 10, 400, 32) <= 50 && num(u.ml, 0, 400, 0) <= num(u.mm, 10, 400, 32) : !!u.hd, ty: ['i', 'm', 'v', 'b'].includes(u.ty) ? u.ty : num(u.ml, 0, 400, 0) > num(u.mm, 10, 400, 32) * 1.2 ? (num(u.mm, 10, 400, 32) < 55 ? 'm' : 'v') : num(u.mm, 10, 400, 32) >= 60 ? 'v' : 'i', ch: u.ch ? 1 : 0, g: num(u.g, 0, 200, 0) | 0, dr: num(u.dr, 9, 30, 15), lo: num(u.lo, 0, 30, 0) }));
+    const units = d.units.slice(0, 200).map(u => ({ n: str(u.n), p: u.p === 2 ? 2 : 1, mm: num(u.mm, 10, 400, 32), ml: Math.max(num(u.mm, 10, 400, 32), num(u.ml, 0, 400, 0)), c: num(u.c, 1, 200, 1) | 0, rv: ['deep', 'strat', 'transport'].includes(u.rv) ? u.rv : '', oc: num(u.oc, 0, 99, 1), mv: num(u.mv, 0, 99, 0), hd: u.hd == null ? num(u.mm, 10, 400, 32) <= 50 && num(u.ml, 0, 400, 0) <= num(u.mm, 10, 400, 32) : !!u.hd, ty: ['i', 'm', 'v', 'b'].includes(u.ty) ? u.ty : num(u.ml, 0, 400, 0) > num(u.mm, 10, 400, 32) * 1.2 ? (num(u.mm, 10, 400, 32) < 55 ? 'm' : 'v') : num(u.mm, 10, 400, 32) >= 60 ? 'v' : 'i', ch: u.ch ? 1 : 0, g: num(u.g, 0, 200, 0) | 0, dr: num(u.dr, 9, 30, 15), lo: num(u.lo, 0, 30, 0), fa: str(u.fa, 200) }));
     const models = [];
     units.forEach((u, i) => { for (let k = 0; k < u.c; k++) models.push({ u: i, p: u.p }); });
     const w = num(d.w, 10, 200, 60), h = num(d.h, 10, 200, 44), dep = d.dep || {};
@@ -103,6 +163,7 @@ const Core = (() => {
       obj: list(d.obj).slice(0, 12).map(o => [num(list(o)[0], 0, 2000) / 10, num(list(o)[1], 0, 2000) / 10]),
       notes, vars: list(d.vars).slice(0, 40).filter(v => snaps[v.s]).map((v, i) => ({ id: i + 1, name: str(v.name, 40), s: v.s | 0, ...photo(v.pos, models.length), sh: list(v.sh).slice(0, 200).map(k => num(k, -200, 199) | 0), draw: drawings(v.draw) }))
     };
+    if (!d.own) owners(m);
     shapes(m);
     if (!d.units.some(u => u.g != null)) suggest(m);   // a code straight from the table: nobody chose yet
     m.lab = label(m);
@@ -112,7 +173,7 @@ const Core = (() => {
   function write(m) {
     const t = a => a.map(x => Math.round(x * 10));
     return JSON.stringify({
-      v: 1, w: m.w, h: m.h, names: m.names, armies: m.armies, dets: m.dets, mis: m.mis, pm: m.pm, ev: m.ev, layout: m.layout, units: m.units, hm: m.hmText, hx: m.hxText, fin: m.fin, dep: { n: m.dep.n, l: m.dep.l.map(l => [...t(l.slice(0, 4)), l[4]]), c: m.dep.c.map(t) },
+      v: 1, own: 1, w: m.w, h: m.h, names: m.names, armies: m.armies, dets: m.dets, mis: m.mis, pm: m.pm, ev: m.ev, layout: m.layout, units: m.units, hm: m.hmText, hx: m.hxText, fin: m.fin, dep: { n: m.dep.n, l: m.dep.l.map(l => [...t(l.slice(0, 4)), l[4]]), c: m.dep.c.map(t) },
       ter: m.ter.map(r => [...t(r.slice(0, 4)), r[4]]), fp: m.fp.map(r => [...t(r.slice(0, 4)), r[4], r[5]]), obj: m.obj.map(t), snaps: m.snaps.map(s => ({ ...s, res: undefined, pos: pack(s), hp: s.hp.map(h => h ? h.join('/') : '.').join(' ') })),
       notes: m.notes, vars: m.vars.map(v => ({ name: v.name, s: v.s, pos: pack(v), sh: v.sh, draw: v.draw }))
     });
@@ -268,7 +329,7 @@ const Core = (() => {
     };
     m.units.forEach((c, a) => {
       if (!c.ch || !foot(a)) return;
-      const best = m.units.map((x, b) => b !== a && x.p === c.p && !x.ch && foot(b) && { b, ...bond(a, b) }).filter(o => o && o.moved).sort((x, y) => y.moved - x.moved || x.near - y.near)[0];
+      const best = m.units.map((x, b) => b !== a && x.p === c.p && !x.ch && !x.lo && foot(b) && { b, ...bond(a, b) }).filter(o => o && o.moved).sort((x, y) => y.moved - x.moved || x.near - y.near)[0];
       if (best) link(m, a, best.b);
     });
   }
@@ -344,6 +405,6 @@ const Core = (() => {
 
   // A real test match, with neutral names.
   const sample = () => `{"armies":["",""],"dep":{"c":[],"l":[[420,0,420,440,1],[180,0,180,440,2]],"n":"Hammer and Anvil"},"fin":{"p":1,"r":3,"w":"concede"},"h":44,"hm":"","layout":"","names":["Jogador Red","Jogador Blue"],"obj":[[132,222],[228,78],[300,220],[372,362],[468,218]],"snaps":[{"cp":[2,2],"dice":[0,0,0,0],"k":0,"ms":[],"pos":"504,242 504,228 504,215 504,203 504,189 446,126 451,314 94,192 95,205 95,218 95,232 94,245 156,131 158,375 T2 T2 T2 D T7 T7 T7 T7 T7 S S S S S","pri":[0,0],"sec":[0,0],"t":0,"vp":[10,10]},{"cp":[2,2],"dice":[88,21,0,0],"k":1,"ms":[{"e":"drawn","n":"Eliminar líder","p":1,"v":0},{"e":"drawn","n":"Flanquear","p":1,"v":0}],"pos":"424,247 425,233 424,220 424,208 425,193 372,166 372,374 94,192 95,205 95,218 95,232 94,245 156,131 158,375 T2 T2 T2 D T7 T7 T7 T7 T7 S S S S S","pri":[0,0],"sec":[0,0],"t":1,"vp":[10,10]},{"cp":[3,3],"dice":[76,19,38,12],"k":2,"ms":[{"e":"drawn","n":"Sinalizar","p":2,"v":0},{"e":"drawn","n":"Defender posição","p":2,"v":0},{"e":"discarded","n":"Sinalizar","p":2,"v":0},{"e":"drawn","n":"Golpe pesado","p":2,"v":0},{"e":"redrawn","n":"Defender posição","p":2,"v":0},{"e":"drawn","n":"Limpar área","p":2,"v":0}],"pos":"424,247 425,233 424,220 424,208 425,193 372,166 0 146,159 178,153 189,137 163,161 137,176 223,186 359,385 412,373 414,354 413,337 D T7 T7 T7 T7 T7 S S S S S","pri":[0,10],"sec":[0,0],"t":2,"vp":[10,20]},{"cp":[5,4],"dice":[146,39,34,8],"k":3,"ms":[{"e":"drawn","n":"Derrubar blindado","p":1,"v":0},{"e":"drawn","n":"Limpar área","p":1,"v":0},{"e":"discarded","n":"Derrubar blindado","p":1,"v":0},{"e":"discarded","n":"Flanquear","p":1,"v":0}],"pos":"424,247 425,233 424,220 424,208 425,193 260,205 0 0 0 0 0 0 223,186 359,385 413,388 406,365 396,333 276,23 T7 T7 T7 T7 T7 S S S S S","pri":[9,10],"sec":[10,0],"t":1,"vp":[29,20]},{"cp":[6,5],"dice":[16,5,54,17],"k":4,"ms":[{"e":"drawn","n":"Sem prisioneiros","p":2,"v":0},{"e":"drawn","n":"Terra de ninguém","p":2,"v":0}],"pos":"424,247 425,233 424,220 424,208 425,193 0 0 0 0 0 0 0 214,246 381,366 0 0 0 276,23 T7 T7 T7 T7 T7 124,35 111,37 135,40 136,52 113,55","pri":[9,17],"sec":[10,9],"t":2,"vp":[29,36]},{"cp":[6,7],"dice":[0,0,0,0],"k":5,"ms":[],"pos":"381,196 380,183 380,170 380,157 382,143 0 0 0 0 0 0 0 214,246 381,366 0 0 0 283,166 T7 T7 T7 T7 T7 124,35 111,37 135,40 136,52 113,55","pri":[9,17],"sec":[10,9],"t":1,"vp":[29,36]},{"cp":[6,7],"dice":[0,0,0,0],"k":6,"ms":[],"pos":"381,196 380,183 380,170 380,157 382,143 0 0 0 0 0 0 0 214,246 381,366 0 0 0 283,166 T7 T7 T7 T7 T7 124,35 111,37 135,40 136,52 113,55","pri":[9,17],"sec":[10,9],"t":2,"vp":[29,36]}],"ter":[[477,350,98,25,270],[524,110,19,79,270],[76,330,19,79,90],[123,90,98,25,90],[154,245,29,63,0],[226,39,33,63,270],[232,102,62,48,270],[268,245,48,44,90],[260,360,42,27,90],[332,195,48,44,270],[340,80,42,27,270],[374,401,33,63,90],[368,338,62,48,90],[446,195,29,63,180]],"units":[{"c":5,"ml":28.5,"mm":28.5,"mv":6,"n":"Batedores","oc":1,"p":1,"rv":"","z":false},{"c":1,"ml":90,"mm":90,"mv":10,"n":"Caminhante","oc":4,"p":1,"rv":"","z":false},{"c":1,"ml":100,"mm":100,"mv":12,"n":"Transporte A","oc":2,"p":1,"rv":"","z":false},{"c":5,"ml":28.5,"mm":28.5,"mv":6,"n":"Batedores","oc":1,"p":2,"rv":"","z":false},{"c":1,"ml":100,"mm":100,"mv":12,"n":"Transporte B","oc":2,"p":2,"rv":"","z":false},{"c":1,"ml":90,"mm":90,"mv":8,"n":"Couraçado","oc":4,"p":2,"rv":"","z":false},{"c":3,"ml":40,"mm":40,"mv":5,"n":"Pesados","oc":1,"p":1,"rv":"transport","z":false},{"c":1,"ml":90,"mm":90,"mv":16,"n":"Aeronave","oc":3,"p":1,"rv":"deep","z":false},{"c":5,"ml":32,"mm":32,"mv":6,"n":"Atiradores","oc":1,"p":2,"rv":"transport","z":false},{"c":5,"ml":28.5,"mm":28.5,"mv":8,"n":"Infiltradores","oc":1,"p":2,"rv":"strat","z":false}],"v":1,"w":60,"hx":".7832a56.1388E3.25D4.451E2D23.4B18.433D2.27a17.431a.D.27a2.1457a.431D.1010a.480a.480a.444a11.382a20.65a2.185a32.180B2C7.7a.463a5.271C21.263a.195a4.10a6.257a7.99a3.98B10.207a.48a7.46a.53a2.2a2.3a3.467a.2a2.8a.312a.152a.108a10.354a7.15a10.303a.44D.D2.679a.232a.97A2.146a.277a.2a.49A.427a2.49A.628a.235a.161D2.316A.158D3.2D3.108a.362D.8D.790A2.157D.10D.75A.232A.97a.860A.248A.330a.628a.229A.92B.59D5.4a.10a.469a.8a.77A.392D.8D.408A.60D.10D.77A.375a.10D2.308D7.165D2.302D4.186D.285D4.11D5.255C2.324a.358a4.12a4.161a.12a.79B.371a.12a2.421a.55a.483a2.8a2.409a.59D.8D.80B.371a.427D2.50A.16D.10D.398D.2D.57a5.99C20.290D5.4D.6A.462D.168B12a10.288D.10a.49A.112a8.29a.162a.104D.9a2.6A.59a.10a.79a.40a2.a4.156a2.103D2.63A.106a5.34a.7a2.153a.3D4.12D4.78D4.19A.61a.8a.118a2.10a.340a2.4a2.80A7.15A10a7.13a28.124A.3a4.11a5.166a4.103A.10B3.12B3.12B2.12B3.133a4.112A.158A.24D3.12D3.12D2.12D3.137a2C4a.265A6.4A3.473A2.A.478A.11D4.3D12.3D12.2D12.3D12.342a6.246A.225a2.6a2.67A4.3a12.3a12.2a12.3aA11.115A.21a.147A24.8a23.10a7.60D4.3D12.3D12.2D12.3D3.125A.97D.202A4.3a12.3a12.2a12.3aA2.222D.586B3.10B3.10B2.68D5.3D12.3D12.2D12.3D5.145a.73D.108C.23B.2B.547A5C3a12C3a12C2a12C3aA4.428B3.12B3.12B2.12B3.242E.85C5.C31.68a3.12a3.12a2.12a3.433A30.11A7.149A.72D.104a4B.Ba10B3a9B4a4.98A2.7A2.471A7.230D.476D3.407A.68D.22E.E2.87a3.362D.27E.442B9.19E5.104a3.9a4.327a9.4a20.4a.75A7.14A27.352a2.a.83A2.10A2.355a4.22a.86A.8A.471A2.3A3.334A56.84A3.757B2C4.950A20.7916a56.1387E3.15D2.193a56.210E.3E2D13.465D2.253B5.235a2.231B7.5B.215a.D2.248C12.B.62a92.312a.159E4.317a9.127D3.19E.4E.395B12.38B5CD.3D4E15.334a.65BC12.38a7.7D14.89D.34a.445D.34a.277a11.66D.5a.84D.389D.124a.355D2.331B.1175D.809a.148D.56a.421D.332a.56a.89a.390a.89a.390a.960a.143A2.204a4.127a.141A.338a.139A.158a.181a.105a.374a.103a.393D3.275a.184a.487a8.3a.274a.201a.68a18.394C2.64D.D.51a.343a7.74D.210a.268a.480a.a.52a.751a.362A.115a.419B.147B2.4a.114A.155A.113a.155C.690A.208a.59B.803A.6B2.80a2.6a.803C.59A.208a.690D.60A.94A.113a.155a.119C2.147a.419A.115a.362A.751A.52D.D.480D.268A.210a.74D7.343A.51a.a.64D2.394D18.68D.201A.274D.3D8.487D.184A.275aE2.393D.103D.374D.105D.181A.158a.139D.338a.141D.127B2C2.204a2.143D.960D.390D.89D.390D.89D.56C.332a.421A.56a.148B.329E.1655a.331E2.355A.124E.389a.84E.5E.66C11.277A.34a.445A.34a.89E14.7DCB5.38B12a.65B.334a19.3a7.38a12.395a.4a.19a3.127C9.317a4.159C.312A92.62a.B12.248E2.E.215a.5a7.231D2.235a5.253E2.465a15.3a.210A56.193a2.15a3.1387A56.7916a6C7B3a4.950a6.757a3.84a56.334a3.3a2.471a.8a.86E.22D4.355a2.10a2.83E.E2.352a27.14a7.75E.4E4D16.4B9.327B4.9B3.104D4.20a9.442a.27a.362BCB.87a2.D.22a.68a.407a3.476a.230a7.471a2.7a2.98C31.C5.104a.72a.149a7.11a30.190D.242B3.12B2.12B3.12B3.68a4B4a9B3a10B.Ba4.328C3.12C2.12C3.12C3.428D57.547a.2a.23B.108a.73A.145A4a.3a12.2a12.3a12.3A5.68a2.10a3.10a3.586a.222D3.3D12.2D12.3D12.3D4.202a.97a.125A2a.3a12.2a12.3a12.3A4.60A7.10A23.8a24.147A.21a.115D12.3D12.2D12.3D12.3D4.67A2.6A2.225a.246A6.342A11a.3a12.2a12.3a12.3A4.11a.478a.a2.473a3.4a6.265D7.137B3.12B2.12B3.12B3.24a.158a.112D4.133a3.12a2.12a3.12a3.10a.103D4.166D5.11D4.3a.124A28.13A7a10.15a7.80D2.4D2.340A.10A2.118D.8D.61a.19a4.78a4.12a4.3A.153A2.7A.34B5.106a.63a2.103A2.156A4.A2.40B.79D.10D.59a.6D2.9a.104A.162A.29B8.112a.49D.10a.288C22.168a.462a.6a.4a5.290a20.99D5.57a.2a.398a.10a.16a.50aB.427A.371a.80a.8a.59A.409D2.8D2.483D.55A.421D2.12A.371a.79D.12D.161D4.12D4.358A.324a2.255a5.11a4.285a.186a4.302a2.165a2C4a.308a2.10A.375a.77a.10a.60a.408a.8a.392a.77D.8D.469D.10D.4a5.59a.92a.229A.628A.330a.248a.860A.97a.232a.75a.10a.157a2.790a.8a.362C.108a3.2a3.158a.316a2.161A.235A.628a.49D2.427a.49D.2D.277A.146a2.97A.232A.679a2.a.44A.303A10.15A7.354B10.108A.152A.312A.8A2.2A.467A3.3A2.2A2.53A.46D7.48A.207C10.98A3.99D7.257C6.10C4.195D.263a21.271C3B2.463A.7a9.180A32.185D2.65A20.382D11.444A.480A.480A.1010E.431B.1457D2.27E.E.431B17.27E2.433a18.4a25.451a4.25a3.1388A56.7352","fp":[[520,109,60,27,180,0],[80,331,60,27,0,0],[132,222,115,75,90,1],[124,90,100,37,270,0],[132,367,66,43,270,0],[220,319,60,27,180,0],[228,78,115,75,270,2],[300,220,122,100,0,3],[262,363,66,43,270,0],[338,77,66,43,90,0],[372,362,115,75,90,4],[380,121,60,27,0,0],[468,218,115,75,270,5],[468,73,66,43,90,0],[476,350,100,37,90,0]]}`;
-  return { mates, link, unlink, suggest, health, labels, hand, within, sight, hidden, choice, read, write, shapes, outline, widest, onObjective, gap, dots, byEdge, loose, control, sees, dist, targets, need, chance, danger, free, open, stats, sample, idx };
+  return { zoneAt, events, deadAt, strength, mates, link, unlink, suggest, health, labels, hand, within, sight, hidden, choice, read, write, shapes, outline, widest, onObjective, gap, dots, byEdge, loose, control, sees, dist, targets, need, chance, danger, free, open, stats, sample, idx };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
