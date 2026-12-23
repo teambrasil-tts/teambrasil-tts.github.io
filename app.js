@@ -69,7 +69,7 @@ function grid() {
 // A model's shape around its position: the base, or the whole outline of a FRAME model. grow = inches added all around.
 const body = (x, a, g, p, grow = 0) => { const at = p ? { transform: `translate(${p[0]} ${p[1]}) rotate(${p[2] || 0})` } : {}; return x.q ? el('path', { d: x.d, ...at, ...a, ...(grow ? { stroke: a.fill, 'stroke-width': 2 * grow, 'stroke-linejoin': 'round' } : {}) }, g) : el('ellipse', { rx: x.r + x.h + grow, ry: x.r + grow, ...at, ...a }, g); };
 // A small mark on the front of a FRAME model.
-const nose = (x, g) => { const c = (x.b[0] + x.b[2]) / 2, y = x.b[1] + (x.b[3] - x.b[1]) * .16; el('path', { d: `M${c - .45} ${y + .55}L${c} ${y}L${c + .45} ${y + .55}`, fill: 'none', stroke: 'var(--mat)', 'stroke-width': .2, 'stroke-linecap': 'round', 'pointer-events': 'none' }, g); };
+const nose = (x, g) => { const c = 0, y = Math.max(x.b[1] * .7, -x.r * .7); el('path', { d: `M${c - .45} ${y + .55}L${c} ${y}L${c + .45} ${y + .55}`, fill: 'none', stroke: 'var(--mat)', 'stroke-width': .2, 'stroke-linecap': 'round', 'pointer-events': 'none' }, g); };
 function build() {
   view(); grid();
   for (const id of ['ter', 'areas', 'objs', 'models']) $(id).textContent = '';
