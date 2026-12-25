@@ -163,10 +163,12 @@ const Core = (() => {
   }
 
   function read(text) {
+    if (typeof text !== 'string' || text.length > 4e6) throw Error('size');
     const d = JSON.parse(text);
     if (!d || d.v !== 1 || !list(d.units).length || !list(d.snaps).length) throw Error('format');
     const units = d.units.slice(0, 200).map(u => ({ n: str(u.n), p: u.p === 2 ? 2 : 1, mm: num(u.mm, 10, 400, 32), ml: Math.max(num(u.mm, 10, 400, 32), num(u.ml, 0, 400, 0)), c: num(u.c, 1, 200, 1) | 0, rv: ['deep', 'strat', 'transport'].includes(u.rv) ? u.rv : '', oc: num(u.oc, 0, 99, 1), mv: num(u.mv, 0, 99, 0), hd: u.hd == null ? num(u.mm, 10, 400, 32) <= 50 && num(u.ml, 0, 400, 0) <= num(u.mm, 10, 400, 32) : !!u.hd, ty: ['i', 'm', 'v', 'b'].includes(u.ty) ? u.ty : num(u.ml, 0, 400, 0) > num(u.mm, 10, 400, 32) * 1.2 ? (num(u.mm, 10, 400, 32) < 55 ? 'm' : 'v') : num(u.mm, 10, 400, 32) >= 60 ? 'v' : 'i', ch: u.ch ? 1 : 0, g: num(u.g, 0, 200, 0) | 0, dr: num(u.dr, 9, 30, 15), lo: num(u.lo, 0, 30, 0), fa: str(u.fa, 200), ...(u.fr ? { fr: 1 } : {}), hl: list(u.hl).length === 4 && u.hl.every(Number.isFinite) && u.hl[2] - u.hl[0] > 20 && u.hl[3] - u.hl[1] > 20 ? u.hl.map(v => num(v, -2400, 2400) | 0) : undefined,
       pt: list(u.pt).slice(0, 12).filter(t => /^[0-9A-F]{10}$/.test(list(t)[0])).map(t => [t[0], num(t[1], -2400, 2400) | 0, num(t[2], -2400, 2400) | 0, num(t[3], -360, 360), num(t[4], 10, 5000, 100)]) }));
+    if (units.reduce((n, u) => n + u.c, 0) > 1500) throw Error('size');   // no real match comes near this
     const models = [];
     units.forEach((u, i) => { for (let k = 0; k < u.c; k++) models.push({ u: i, p: u.p }); });
     const w = num(d.w, 10, 200, 60), h = num(d.h, 10, 200, 44), dep = d.dep || {};
@@ -188,6 +190,7 @@ const Core = (() => {
       names: two(d.names, v => str(v, 30) || '?'), armies: two(d.armies, v => str(v, 40)), dets: two(d.dets, v => str(v, 100)), mis: two(d.mis, v => str(v, 40)), pm: two(d.pm, v => str(v, 60)), ev: str(d.ev, 80), layout: str(d.layout), units, models, snaps,
       ter: rects(d.ter), fp: rects(d.fp),
       obj: list(d.obj).slice(0, 12).map(o => [num(list(o)[0], 0, 2000) / 10, num(list(o)[1], 0, 2000) / 10]),
+      txt: { g: str(d.txt?.g, 4000), s: Object.fromEntries(Object.entries(d.txt?.s || {}).filter(([k, v]) => /^\d+$/.test(k) && snaps[k] && v).map(([k, v]) => [+k, str(v, 1000)])) },
       notes, vars: list(d.vars).slice(0, 40).filter(v => snaps[v.s]).map((v, i) => ({ id: i + 1, name: str(v.name, 40), s: v.s | 0, ...photo(v.pos, models.length), sh: list(v.sh).slice(0, 200).map(k => num(k, -200, 199) | 0), draw: drawings(v.draw) }))
     };
     if (!d.own) owners(m);
@@ -202,7 +205,7 @@ const Core = (() => {
     return JSON.stringify({
       v: 1, own: 1, w: m.w, h: m.h, names: m.names, armies: m.armies, dets: m.dets, mis: m.mis, pm: m.pm, ev: m.ev, layout: m.layout, units: m.units, hm: m.hmText, hx: m.hxText, fin: m.fin, dep: { n: m.dep.n, l: m.dep.l.map(l => [...t(l.slice(0, 4)), l[4]]), c: m.dep.c.map(t) },
       ter: m.ter.map(r => [...t(r.slice(0, 4)), r[4]]), fp: m.fp.map(r => [...t(r.slice(0, 4)), r[4], r[5]]), obj: m.obj.map(t), snaps: m.snaps.map(s => ({ ...s, res: undefined, pos: pack(s), hp: s.hp.map(h => h ? h.join('/') : '.').join(' ') })),
-      notes: m.notes, vars: m.vars.map(v => ({ name: v.name, s: v.s, pos: pack(v), sh: v.sh, draw: v.draw }))
+      txt: m.txt, notes: m.notes, vars: m.vars.map(v => ({ name: v.name, s: v.s, pos: pack(v), sh: v.sh, draw: v.draw }))
     });
   }
 
